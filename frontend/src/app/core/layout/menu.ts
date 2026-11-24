@@ -20,7 +20,7 @@ export const MENU: GrupoMenu[] = [
   {
     titulo: 'Tienda',
     opciones: [
-      { etiqueta: 'Caja', icono: 'pi pi-shopping-cart', ruta: 'caja', roles: ['ADMIN', 'CAJERO'] },
+      { etiqueta: 'Punto de venta', icono: 'pi pi-shopping-cart', ruta: 'caja', roles: ['ADMIN', 'CAJERO'] },
       { etiqueta: 'Ventas', icono: 'pi pi-receipt', ruta: 'ventas', roles: ['ADMIN', 'CAJERO'] },
       { etiqueta: 'Proformas', icono: 'pi pi-file-edit', ruta: 'proformas', roles: ['ADMIN', 'CAJERO'] },
       { etiqueta: 'Clientes', icono: 'pi pi-users', ruta: 'clientes', roles: ['ADMIN', 'CAJERO'] },
