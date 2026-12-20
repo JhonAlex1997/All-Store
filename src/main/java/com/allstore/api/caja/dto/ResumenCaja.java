@@ -24,6 +24,9 @@ public record ResumenCaja(
         long cantidadNotasCredito,
         BigDecimal totalNotasCredito,
         Map<MetodoPago, BigDecimal> devolucionesPorMetodo,
+        /** Adelantos de separaciones recibidos en esta caja, menos los devueltos, por medio de pago. */
+        Map<MetodoPago, BigDecimal> adelantosPorMetodo,
+        BigDecimal totalAdelantos,
         BigDecimal totalIngresos,
         BigDecimal totalEgresos,
         BigDecimal efectivoEsperado

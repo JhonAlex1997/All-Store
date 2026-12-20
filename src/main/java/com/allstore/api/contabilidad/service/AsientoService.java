@@ -59,6 +59,7 @@ public class AsientoService {
         List<String> advertencias = new ArrayList<>();
         List<Borrador> borradores = new ArrayList<>();
         ventas(p, borradores);
+        adelantos(p, borradores);
         costoDeVentas(p, borradores, advertencias);
         compras(p, borradores);
         produccion(p, borradores);
@@ -157,6 +158,30 @@ public class AsientoService {
             };
             String glosa = (nota ? "Devolución a " : "Venta al contado a ") + rs.getString(10);
             borradores.add(new Borrador(rs.getDate(4).toLocalDate(), 1, origen, documento, glosa, lineas));
+        });
+    }
+
+    /**
+     * Adelantos de separaciones: el dinero entra a caja o bancos contra anticipos de clientes; al entregar,
+     * la venta aplica el adelanto desde esa cuenta (pago ADELANTO). Una devolución lo revierte.
+     */
+    private void adelantos(MapSqlParameterSource p, List<Borrador> borradores) {
+        jdbc.query("""
+                select (sp.created_at at time zone 'America/Lima')::date, sp.tipo, sp.metodo, sp.monto,
+                       'SP01-' || lpad(s.numero::text, 8, '0'), s.cliente_nombre
+                from separacion_pago sp join separacion s on s.id = sp.separacion_id
+                where sp.created_at >= :desde and sp.created_at < :hasta
+                order by sp.created_at, sp.id
+                """, p, rs -> {
+            BigDecimal monto = dinero(rs.getBigDecimal(4));
+            Cuenta dinero = PlanCuentas.cobro(MetodoPago.valueOf(rs.getString(3)));
+            boolean abono = rs.getString(2).equals("ABONO");
+            List<AsientoResponse.Linea> lineas = abono
+                    ? List.of(debe(dinero, monto), haber(PlanCuentas.ANTICIPOS_CLIENTES, monto))
+                    : List.of(debe(PlanCuentas.ANTICIPOS_CLIENTES, monto), haber(dinero, monto));
+            borradores.add(new Borrador(rs.getDate(1).toLocalDate(), 1, abono ? "ADELANTO" : "DEVOLUCION_ADELANTO",
+                    "Separación " + rs.getString(5), (abono ? "Adelanto de " : "Devolución de adelanto a ") + rs.getString(6),
+                    lineas));
         });
     }
 

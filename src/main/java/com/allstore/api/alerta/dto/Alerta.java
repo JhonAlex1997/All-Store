@@ -41,7 +41,9 @@ public record Alerta(
         /** Errores internos (500) o fallos de los procesos en el último día. */
         ERRORES_INTERNOS,
         /** Prendas en o bajo su stock mínimo en un local. */
-        STOCK_BAJO
+        STOCK_BAJO,
+        /** Separaciones que pasaron su plazo para recoger (las prendas siguen apartadas). */
+        SEPARACION_VENCIDA
     }
 
     public static Alerta general(Nivel nivel, Tipo tipo, String mensaje) {

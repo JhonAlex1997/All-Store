@@ -24,6 +24,9 @@ import com.allstore.api.config.JpaAuditingConfig;
 import com.allstore.api.promocion.service.CampanaService;
 import com.allstore.api.proforma.entity.EstadoProforma;
 import com.allstore.api.proforma.entity.Proforma;
+import com.allstore.api.separacion.entity.Separacion;
+import com.allstore.api.venta.dto.PagoRequest;
+import com.allstore.api.venta.entity.MetodoPago;
 import com.allstore.api.producto.service.ProductoService;
 import com.allstore.api.venta.dto.ConvertirVentaRequest;
 import com.allstore.api.venta.dto.ReemitirRequest;
@@ -96,7 +99,7 @@ public class VentaService {
      */
     @Transactional
     public VentaResponse crear(VentaRequest request, String clave) {
-        return emitirVenta(request, clave, null);
+        return emitirVenta(request, clave, null, null);
     }
 
     /**
@@ -106,7 +109,17 @@ public class VentaService {
      */
     @Transactional
     public VentaResponse crearDesdeProforma(VentaRequest request, String clave, Proforma proforma) {
-        return emitirVenta(request, clave, proforma);
+        return emitirVenta(request, clave, proforma, null);
+    }
+
+    /**
+     * Entrega una separación: la venta lleva sus mismas prendas y precios, no vuelve a descontar stock
+     * (ya salió al separar) y el adelanto entra como un pago más (ADELANTO); los pagos del pedido cubren
+     * el saldo. El llamador bloquea la separación y la marca como entregada.
+     */
+    @Transactional
+    public VentaResponse crearDesdeSeparacion(VentaRequest request, String clave, Separacion separacion) {
+        return emitirVenta(request, clave, null, separacion);
     }
 
     /**
@@ -125,8 +138,10 @@ public class VentaService {
         return calculo;
     }
 
-    private VentaResponse emitirVenta(VentaRequest request, String clave, Proforma proforma) {
-        SolicitudIdempotente solicitud = emision.solicitud(clave, proforma == null ? "venta" : "venta-proforma-" + proforma.getId(), request);
+    private VentaResponse emitirVenta(VentaRequest request, String clave, Proforma proforma, Separacion separacion) {
+        String operacion = proforma != null ? "venta-proforma-" + proforma.getId()
+                : separacion != null ? "venta-separacion-" + separacion.getId() : "venta";
+        SolicitudIdempotente solicitud = emision.solicitud(clave, operacion, request);
         Optional<VentaResponse> atendida = emision.yaAtendida(solicitud);
         if (atendida.isPresent()) {
             return atendida.get();
@@ -147,6 +162,8 @@ public class VentaService {
         comprobante.asignarCliente(cliente);
         if (request.vendedorId() != null) {
             comprobante.setVendedor(vendedorService.paraVenta(request.vendedorId()));
+        } else if (separacion != null) {
+            comprobante.setVendedor(separacion.getVendedor());
         }
         comprobante.setObservacion(limpiar(request.observacion()));
         if (StringUtils.hasText(request.whatsapp())) {
@@ -155,23 +172,39 @@ public class VentaService {
         if (StringUtils.hasText(request.correo())) {
             comprobante.setCorreoEntrega(request.correo().trim().toLowerCase());
         }
-        if (proforma == null) {
-            aplicarPrecioPorMayor(comprobante, request.items(), request.porMayor());
-            agregarDetalles(comprobante, request.items(), serie.getEstablecimiento().getId());
-        } else {
+        if (request.pagos().stream().anyMatch(p -> !p.metodo().esDinero())) {
+            throw new BusinessException("El adelanto de una separación lo aplica el sistema al entregarla; "
+                    + "paga con efectivo, tarjeta, Yape, Plin o transferencia");
+        }
+        if (proforma != null) {
             validarProforma(proforma, request, serie);
             comprobante.setPorMayor(proforma.isPorMayor());
             comprobante.setPorMayorManual(proforma.isPorMayorManual());
             proforma.getDetalles().forEach(d -> comprobante.agregarDetalle(d.aDetalleDeVenta()));
+        } else if (separacion != null) {
+            validarSeparacion(separacion, request, serie);
+            comprobante.setPorMayor(separacion.isPorMayor());
+            comprobante.setPorMayorManual(separacion.isPorMayorManual());
+            separacion.getDetalles().forEach(d -> comprobante.agregarDetalle(d.aDetalleDeVenta()));
+        } else {
+            aplicarPrecioPorMayor(comprobante, request.items(), request.porMayor());
+            agregarDetalles(comprobante, request.items(), serie.getEstablecimiento().getId());
         }
         comprobante.recalcularTotales();
         if (comprobante.getTotal().signum() <= 0) {
             throw new BusinessException("El total de la venta debe ser mayor a cero");
         }
         validarCliente(tipo, cliente, comprobante.getTotal());
-        emision.agregarPagos(comprobante, request.pagos());
+        List<PagoRequest> pagos = request.pagos();
+        if (separacion != null && separacion.getAdelanto().signum() > 0) {
+            // El adelanto ya entró a la caja con cada abono: aquí solo completa el pago del comprobante.
+            pagos = new java.util.ArrayList<>(pagos);
+            pagos.addFirst(new PagoRequest(MetodoPago.ADELANTO, separacion.getAdelanto(), null, separacion.getNumeroImpreso()));
+        }
+        emision.agregarPagos(comprobante, pagos);
 
-        List<MovimientoInventario> movimientos = inventarioService.registrar(
+        // Las prendas de una separación ya salieron del stock al separarlas.
+        List<MovimientoInventario> movimientos = separacion != null ? List.of() : inventarioService.registrar(
                 serie.getEstablecimiento().getId(), MotivoMovimiento.VENTA,
                 request.items().stream().map(i -> new InventarioService.Linea(i.varianteId(), i.cantidad())).toList(),
                 null);
@@ -504,6 +537,35 @@ public class VentaService {
         }
         if (request.items().stream().anyMatch(i -> i.descuento() != null && i.descuento().signum() > 0)) {
             throw new BusinessException("Los descuentos de una proforma se dan al editarla, no al cobrarla");
+        }
+    }
+
+    /**
+     * La separación se entrega tal como se separó: pendiente, en su local y con las mismas prendas. El
+     * plazo vencido no impide entregarla (ya pagó una parte); las prendas siguen apartadas hasta anularla.
+     */
+    private static void validarSeparacion(Separacion separacion, VentaRequest request, Serie serie) {
+        String numero = separacion.getNumeroImpreso();
+        switch (separacion.getEstado()) {
+            case ENTREGADA -> throw new BusinessException("La separación " + numero + " ya se entregó"
+                    + (separacion.getComprobante() != null ? " con " + separacion.getComprobante().getNumeroImpreso() : ""));
+            case ANULADA -> throw new BusinessException("La separación " + numero + " está anulada");
+            case PENDIENTE -> {
+            }
+        }
+        if (!separacion.getEstablecimiento().getId().equals(serie.getEstablecimiento().getId())) {
+            throw new BusinessException("La separación " + numero + " es de " + separacion.getEstablecimiento().getNombre()
+                    + "; se entrega con una serie de ese local, donde están las prendas");
+        }
+        Map<Long, Integer> separado = new java.util.HashMap<>();
+        separacion.getDetalles().forEach(d -> separado.merge(d.getVariante().getId(), d.getCantidad(), Integer::sum));
+        Map<Long, Integer> pedido = new java.util.HashMap<>();
+        request.items().forEach(i -> pedido.merge(i.varianteId(), i.cantidad(), Integer::sum));
+        if (!separado.equals(pedido)) {
+            throw new BusinessException("La entrega debe llevar las mismas prendas y cantidades de la separación " + numero);
+        }
+        if (request.items().stream().anyMatch(i -> i.descuento() != null && i.descuento().signum() > 0)) {
+            throw new BusinessException("Una separación se entrega con los precios con que se separó, sin descuentos nuevos");
         }
     }
 

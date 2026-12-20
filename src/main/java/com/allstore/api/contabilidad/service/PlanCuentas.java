@@ -15,6 +15,7 @@ public final class PlanCuentas {
     public static final Cuenta BANCOS = new Cuenta("1041", "Cuentas corrientes operativas");
     public static final Cuenta IGV = new Cuenta("40111", "IGV - Cuenta propia");
     public static final Cuenta PROVEEDORES = new Cuenta("4212", "Facturas, boletas y otros comprobantes por pagar - Emitidas");
+    public static final Cuenta ANTICIPOS_CLIENTES = new Cuenta("122", "Anticipos de clientes");
     public static final Cuenta VENTAS = new Cuenta("70111", "Mercaderías manufacturadas - Terceros");
     public static final Cuenta COSTO_VENTAS = new Cuenta("69111", "Costo de ventas - Mercaderías manufacturadas");
     public static final Cuenta MERCADERIAS = new Cuenta("20111", "Mercaderías manufacturadas - Costo");
@@ -30,8 +31,15 @@ public final class PlanCuentas {
     private PlanCuentas() {
     }
 
-    /** Efectivo a caja; tarjeta, Yape, Plin y transferencia llegan a la cuenta del banco. */
+    /**
+     * Efectivo a caja; tarjeta, Yape, Plin y transferencia llegan a la cuenta del banco. El adelanto de una
+     * separación ya se recibió antes (y se abonó a anticipos de clientes): al entregar, se aplica de ahí.
+     */
     public static Cuenta cobro(MetodoPago metodo) {
-        return metodo == MetodoPago.EFECTIVO ? CAJA : BANCOS;
+        return switch (metodo) {
+            case EFECTIVO -> CAJA;
+            case ADELANTO -> ANTICIPOS_CLIENTES;
+            default -> BANCOS;
+        };
     }
 }

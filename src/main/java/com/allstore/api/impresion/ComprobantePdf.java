@@ -154,11 +154,17 @@ public class ComprobantePdf {
         totales(d).forEach(fila -> dosColumnas(t, fila[0], fila[1], m.normal(), m.normal()));
         dosColumnas(t, "TOTAL S/", dinero(d.total()), m.total(), m.total());
         texto(t, "SON: " + d.montoEnLetras(), m.chica());
+        if (d.separado() != null) {
+            dosColumnas(t, "Adelanto", "-" + dinero(d.separado().adelanto()), m.normal(), m.normal());
+            dosColumnas(t, "SALDO S/", dinero(d.separado().saldo()), m.total(), m.total());
+            dosColumnas(t, "Recoger hasta:", FECHA.format(d.separado().recogerHasta()), m.normal(), m.negrita());
+        }
         separador(t, true);
 
         // Pagos y vuelto
         if (!d.pagos().isEmpty()) {
-            texto(t, d.esDevolucion() ? "DEVOLUCIÓN AL CLIENTE" : "FORMA DE PAGO", m.chica());
+            texto(t, d.esDevolucion() ? "DEVOLUCIÓN AL CLIENTE" : d.separado() != null ? "ADELANTOS RECIBIDOS" : "FORMA DE PAGO",
+                    m.chica());
             for (DatosImpresion.Pago p : d.pagos()) {
                 dosColumnas(t, p.metodo(), dinero(p.monto()), m.negrita(), m.negrita());
                 if (p.referencia() != null) {
@@ -190,6 +196,8 @@ public class ComprobantePdf {
         centrado(t, d.leyenda(), m.chica());
         if (d.esProforma()) {
             centrado(t, "Precios válidos hasta el " + FECHA.format(d.vigenteHasta()), m.negrita());
+        } else if (d.separado() != null) {
+            centrado(t, "Presente este recibo al recoger hasta el " + FECHA.format(d.separado().recogerHasta()), m.negrita());
         } else if (d.referencia() == null) {
             centrado(t, "¡Gracias por su compra!", m.negrita());
         }
@@ -307,7 +315,8 @@ public class ComprobantePdf {
                 izquierda.addElement(new Paragraph("Precios válidos hasta el " + FECHA.format(d.vigenteHasta())
                         + ". Pago al contado al momento de la compra.", negrita));
             } else {
-                izquierda.addElement(new Paragraph(d.esDevolucion() ? "Devolución al cliente:" : "Forma de pago: Contado", negrita));
+                izquierda.addElement(new Paragraph(d.esDevolucion() ? "Devolución al cliente:"
+                        : d.separado() != null ? "Adelantos recibidos:" : "Forma de pago: Contado", negrita));
                 for (DatosImpresion.Pago p : d.pagos()) {
                     StringBuilder linea = new StringBuilder(p.metodo()).append(": S/ ").append(dinero(p.monto()));
                     if (p.referencia() != null) {
@@ -334,6 +343,16 @@ public class ComprobantePdf {
             PdfPCell valorTotal = celda(dinero(d.total()), fuente(10, Font.BOLD), Rectangle.TOP);
             valorTotal.setHorizontalAlignment(Element.ALIGN_RIGHT);
             totales.addCell(valorTotal);
+            if (d.separado() != null) {
+                totales.addCell(celda("Adelanto", normal, Rectangle.NO_BORDER));
+                totales.addCell(derechaSinBorde("-" + dinero(d.separado().adelanto()), normal));
+                totales.addCell(celda("SALDO POR PAGAR S/", fuente(10, Font.BOLD), Rectangle.TOP));
+                PdfPCell saldo = celda(dinero(d.separado().saldo()), fuente(10, Font.BOLD), Rectangle.TOP);
+                saldo.setHorizontalAlignment(Element.ALIGN_RIGHT);
+                totales.addCell(saldo);
+                totales.addCell(celda("Recoger hasta", negrita, Rectangle.NO_BORDER));
+                totales.addCell(derechaSinBorde(FECHA.format(d.separado().recogerHasta()), negrita));
+            }
             PdfPCell derechaTotales = new PdfPCell(totales);
             derechaTotales.setBorder(Rectangle.NO_BORDER);
             resumen.addCell(derechaTotales);

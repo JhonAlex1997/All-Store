@@ -88,7 +88,7 @@ class ComprobantePdfTest {
                 b.establecimiento(), b.direccionEstablecimiento(), b.fechaEmision(), "cajero", null, b.cliente(), null,
                 b.lineas(), b.opGravadas(), b.opExoneradas(), b.opInafectas(), b.totalDescuento(), b.totalIgv(), b.total(),
                 b.montoEnLetras(), java.util.List.of(), null, null,
-                "Documento informativo: no es un comprobante de pago.", null, java.time.LocalDate.of(2026, 10, 17), 80, null);
+                "Documento informativo: no es un comprobante de pago.", null, java.time.LocalDate.of(2026, 10, 17), 80, null, null);
 
         for (FormatoImpresion formato : FormatoImpresion.values()) {
             String texto = texto(generador.generar(proforma, formato));
@@ -104,7 +104,7 @@ class ComprobantePdfTest {
         DatosImpresion angosto = new DatosImpresion(b.titulo(), b.numero(), null, b.emisor(), b.establecimiento(),
                 b.direccionEstablecimiento(), b.fechaEmision(), b.cajero(), null, b.cliente(), null, b.lineas(), b.opGravadas(),
                 b.opExoneradas(), b.opInafectas(), b.totalDescuento(), b.totalIgv(), b.total(), b.montoEnLetras(), b.pagos(), b.codigoQr(), b.hash(), b.leyenda(), null, null, 58,
-                "Cambios dentro de 7 días con este ticket");
+                "Cambios dentro de 7 días con este ticket", null);
 
         byte[] pdf = generador.generar(angosto, FormatoImpresion.TICKET);
         String texto = texto(pdf);
@@ -124,7 +124,7 @@ class ComprobantePdfTest {
                 List.of(new DatosImpresion.Pago("Efectivo", new BigDecimal("100.00"), null, new BigDecimal("150.00"),
                                 new BigDecimal("50.00")),
                         new DatosImpresion.Pago("Yape", new BigDecimal("69.80"), "884512", null, BigDecimal.ZERO)),
-                b.codigoQr(), b.hash(), b.leyenda(), null, null, 80, null);
+                b.codigoQr(), b.hash(), b.leyenda(), null, null, 80, null, null);
 
         String ticket = texto(generador.generar(mixto, FormatoImpresion.TICKET));
         assertThat(ticket).contains("FORMA DE PAGO", "Efectivo", "100.00", "Recibido", "150.00", "Vuelto", "50.00",
@@ -157,7 +157,7 @@ class ComprobantePdfTest {
                 "CIENTO SESENTA Y NUEVE CON 80/100 SOLES",
                 List.of(new DatosImpresion.Pago("Efectivo", new BigDecimal("169.80"), null, new BigDecimal("200.00"), new BigDecimal("30.20"))), QR, "abc123=",
                 "Representación impresa de la Boleta de Venta Electrónica. Consulte su validez en www.sunat.gob.pe.",
-                null, null, 80, null);
+                null, null, 80, null, null);
     }
 
     private static String texto(byte[] pdf) throws Exception {

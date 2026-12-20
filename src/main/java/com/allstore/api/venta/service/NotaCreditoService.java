@@ -97,6 +97,9 @@ public class NotaCreditoService {
         lineas.forEach(nota::agregarDetalle);
         nota.recalcularTotales();
 
+        if (!request.metodoReembolso().esDinero()) {
+            throw new BusinessException("Indica cómo se devuelve el dinero: efectivo, tarjeta, Yape, Plin o transferencia");
+        }
         ComprobantePago reembolso = new ComprobantePago();
         reembolso.setMetodo(request.metodoReembolso());
         reembolso.setMonto(nota.getTotal());

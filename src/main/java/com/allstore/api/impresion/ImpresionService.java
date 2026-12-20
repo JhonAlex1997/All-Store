@@ -10,6 +10,7 @@ import com.allstore.api.empresa.service.EmpresaService;
 import com.allstore.api.empresa.service.LogoService;
 import com.allstore.api.empresa.service.EstablecimientoService;
 import com.allstore.api.proforma.dto.ProformaResponse;
+import com.allstore.api.separacion.dto.SeparacionResponse;
 import com.allstore.api.facturacion.config.EntornoSunat;
 import com.allstore.api.facturacion.config.SunatProperties;
 import com.allstore.api.facturacion.entity.EstadoSunat;
@@ -99,9 +100,60 @@ public class ImpresionService {
                 p.observacion(),
                 p.vigenteHasta(),
                 empresa.getAnchoTicket(),
-                empresa.getMensajeTicket());
+                empresa.getMensajeTicket(), null);
         byte[] pdf = comprobantePdf.generar(datos, formato);
         return new Pdf(p.numero() + (formato == FormatoImpresion.TICKET ? "-ticket" : "") + ".pdf", pdf);
+    }
+
+    /** Recibo de separación (documento interno): prendas, total, adelantos recibidos, saldo y fecha para recoger. */
+    public Pdf generarSeparacion(SeparacionResponse sp, FormatoImpresion formato) {
+        Empresa empresa = empresaService.buscarEntidad()
+                .orElseThrow(() -> new BusinessException("Registra los datos de la empresa antes de imprimir recibos"));
+        Establecimiento local = establecimientoService.obtener(sp.establecimientoId());
+        SeparacionResponse.Cliente c = sp.cliente();
+        DatosImpresion.Cliente cliente = c.tipoDocumento() == null
+                ? new DatosImpresion.Cliente(null, null, c.nombre(), null)
+                : new DatosImpresion.Cliente(TipoDocumentoIdentidad.valueOf(c.tipoDocumento()).getDescripcion(),
+                c.numeroDocumento(), c.nombre(), c.direccion());
+        String marca = switch (sp.estado()) {
+            case ANULADA -> "ANULADA";
+            case ENTREGADA -> "ENTREGADA";
+            case PENDIENTE -> sp.vencida() ? "PLAZO VENCIDO" : null;
+        };
+        DatosImpresion datos = new DatosImpresion(
+                "RECIBO DE SEPARACIÓN",
+                sp.numero(),
+                marca,
+                emisor(empresa),
+                local.getNombre(),
+                local.getDireccion(),
+                sp.fechaEmision().atZoneSameInstant(JpaAuditingConfig.ZONA_LIMA).toOffsetDateTime(),
+                sp.creadoPor(),
+                sp.vendedor(),
+                cliente,
+                null,
+                sp.lineas().stream().map(l -> new DatosImpresion.Linea(l.cantidad(), "UND", l.sku(), l.descripcion(),
+                        l.precioUnitario(), l.descuento(), l.total())).toList(),
+                sp.opGravadas(),
+                sp.opExoneradas(),
+                sp.opInafectas(),
+                sp.totalDescuento(),
+                sp.totalIgv(),
+                sp.total(),
+                MontoEnLetras.convertir(sp.total()),
+                sp.pagos().stream().map(p -> new DatosImpresion.Pago(
+                        (p.tipo() == com.allstore.api.separacion.entity.SeparacionPago.Tipo.DEVOLUCION ? "Devolución - " : "")
+                                + metodo(p.metodo()), p.monto(), p.referencia(), p.montoRecibido(), p.vuelto())).toList(),
+                null,
+                null,
+                "Recibo interno: no es un comprobante de pago. Al recoger se emite su boleta o factura por el total.",
+                sp.observacion(),
+                null,
+                empresa.getAnchoTicket(),
+                empresa.getMensajeTicket(),
+                new DatosImpresion.Separado(sp.adelanto(), sp.saldo(), sp.vence()));
+        byte[] pdf = comprobantePdf.generar(datos, formato);
+        return new Pdf(sp.numero() + (formato == FormatoImpresion.TICKET ? "-ticket" : "") + ".pdf", pdf);
     }
 
     public Pdf generarGuia(Long guiaId) {
@@ -209,7 +261,7 @@ public class ImpresionService {
                 null,
                 empresa.getAnchoTicket(),
                 empresa.getMensajeTicket()
-        );
+        , null);
     }
 
     /** En las notas: el comprobante que modifican y el motivo con su código de SUNAT. */
@@ -276,6 +328,7 @@ public class ImpresionService {
             case YAPE -> "Yape";
             case PLIN -> "Plin";
             case TRANSFERENCIA -> "Transferencia";
+            case ADELANTO -> "Adelanto (separación)";
         };
     }
 

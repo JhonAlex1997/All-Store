@@ -16,6 +16,7 @@ import java.util.List;
  * @param vendedor    quien atendió al cliente; null si no se indicó
  * @param vigenteHasta solo proformas: último día en que se respetan los precios (sin pagos ni QR)
  * @param anchoTicketMm ancho del papel del ticket: 80 o 58
+ * @param separado    solo recibos de separación: adelanto, saldo y hasta cuándo recoger
  * @param mensajePie   texto de la tienda al pie del ticket (política de cambios...); null = ninguno
  */
 public record DatosImpresion(
@@ -45,7 +46,8 @@ public record DatosImpresion(
         String observacion,
         LocalDate vigenteHasta,
         int anchoTicketMm,
-        String mensajePie
+        String mensajePie,
+        Separado separado
 ) {
     /** @param logo PNG del logo de la tienda, o null si no tiene */
     public record Emisor(String ruc, String razonSocial, String nombreComercial, String direccionFiscal,
@@ -67,6 +69,10 @@ public record DatosImpresion(
      *                   cliente; en la nota de débito son un cobro
      */
     public record Referencia(String documento, String motivo, String sustento, boolean devolucion) {
+    }
+
+    /** Recibo de separación: lo abonado, lo que falta pagar al recoger y la fecha límite. */
+    public record Separado(BigDecimal adelanto, BigDecimal saldo, LocalDate recogerHasta) {
     }
 
     /** Proforma o cotización: no es un comprobante de pago. */

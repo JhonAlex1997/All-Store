@@ -15,6 +15,7 @@ import com.allstore.api.venta.dto.AnularVentaRequest;
 import com.allstore.api.venta.dto.VentaResponse;
 import com.allstore.api.venta.entity.Comprobante;
 import com.allstore.api.venta.entity.EstadoComprobante;
+import com.allstore.api.venta.entity.MetodoPago;
 import com.allstore.api.venta.repository.ComprobanteRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -72,6 +73,12 @@ public class AnulacionService {
         }
         Comprobante comprobante = emision.obtener(id);
         validarVigente(comprobante);
+        if (comprobante.getPagos().stream().anyMatch(p -> p.getMetodo() == MetodoPago.ADELANTO)) {
+            // Anularla devolvería las prendas al stock y el dinero de esta caja, pero el adelanto entró antes,
+            // en otra caja y otro día: la devolución se hace con una nota de crédito.
+            throw new BusinessException(comprobante.getNumeroImpreso() + " entregó una separación con adelanto: "
+                    + "no se anula; si el cliente devuelve, emite una nota de crédito");
+        }
         if (comprobante.getCajaSesion() != null && !comprobante.getCajaSesion().isAbierta()) {
             throw new BusinessException("No se puede anular: la caja en que se cobró " + comprobante.getNumeroImpreso()
                     + " ya se cerró. " + (comprobante.getTipoComprobante() == TipoComprobante.NOTA_VENTA

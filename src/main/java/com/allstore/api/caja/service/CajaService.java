@@ -8,6 +8,7 @@ import com.allstore.api.caja.dto.CajaSesionResumenResponse;
 import com.allstore.api.caja.dto.CerrarCajaRequest;
 import com.allstore.api.caja.dto.MovimientoCajaRequest;
 import com.allstore.api.caja.dto.ResumenCaja;
+import com.allstore.api.separacion.repository.SeparacionPagoRepository;
 import com.allstore.api.caja.entity.CajaMovimiento;
 import com.allstore.api.caja.entity.CajaSesion;
 import com.allstore.api.caja.entity.EstadoCaja;
@@ -57,6 +58,7 @@ public class CajaService {
 
     private final CajaSesionRepository sesionRepository;
     private final CajaMovimientoRepository movimientoRepository;
+    private final SeparacionPagoRepository separacionPagoRepository;
     private final ResumenCajaRepository resumenRepository;
     private final EstablecimientoService establecimientoService;
     private final AuditorAware<String> usuarioActual;
@@ -254,14 +256,19 @@ public class CajaService {
         Map<MetodoPago, BigDecimal> reembolsos = porMetodo(id, TIPOS_DEVOLUCION);
         BigDecimal ingresos = cero(movimientoRepository.total(id, TipoMovimientoCaja.INGRESO));
         BigDecimal egresos = cero(movimientoRepository.total(id, TipoMovimientoCaja.EGRESO));
+        Map<MetodoPago, BigDecimal> adelantos = new EnumMap<>(MetodoPago.class);
+        separacionPagoRepository.netoPorMetodo(id).forEach(f -> adelantos.put(f.getMetodo(), f.getMonto().setScale(2)));
+        BigDecimal totalAdelantos = adelantos.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
+        // El pago ADELANTO de una entrega no es dinero nuevo: no suma al efectivo (ya entró con cada abono).
         BigDecimal efectivoEsperado = sesion.getMontoApertura()
                 .add(cobros.getOrDefault(MetodoPago.EFECTIVO, BigDecimal.ZERO))
                 .subtract(reembolsos.getOrDefault(MetodoPago.EFECTIVO, BigDecimal.ZERO))
+                .add(adelantos.getOrDefault(MetodoPago.EFECTIVO, BigDecimal.ZERO))
                 .add(ingresos)
                 .subtract(egresos);
         return new ResumenCaja(sesion.getMontoApertura(), ventas.getCantidad(), cero(ventas.getTotal()), cobros,
-                devoluciones.getCantidad(), cero(devoluciones.getTotal()), reembolsos, ingresos, egresos,
-                efectivoEsperado.setScale(2));
+                devoluciones.getCantidad(), cero(devoluciones.getTotal()), reembolsos, adelantos, totalAdelantos,
+                ingresos, egresos, efectivoEsperado.setScale(2));
     }
 
     private Map<MetodoPago, BigDecimal> porMetodo(Long cajaId, Set<TipoComprobante> tipos) {

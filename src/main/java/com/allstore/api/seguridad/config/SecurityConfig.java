@@ -147,6 +147,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/ventas/**").hasAnyRole(ADMIN, CAJERO)
                         // Proformas: las hace y las cobra la caja; también el administrador
                         .requestMatchers("/api/proformas/**").hasAnyRole(ADMIN, CAJERO)
+                        // Separaciones con adelanto: las hace, abona y entrega la caja; también el administrador
+                        .requestMatchers("/api/separaciones/**").hasAnyRole(ADMIN, CAJERO)
                         // Vendedores: la caja los lista para elegir quién atendió; solo el administrador los gestiona
                         .requestMatchers(HttpMethod.GET, "/api/vendedores").hasAnyRole(ADMIN, CAJERO)
                         .requestMatchers("/api/vendedores/**").hasRole(ADMIN)

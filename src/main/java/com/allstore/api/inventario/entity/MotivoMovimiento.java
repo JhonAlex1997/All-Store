@@ -18,7 +18,9 @@ public enum MotivoMovimiento {
     COMPRA(TipoMovimiento.ENTRADA, false, "Compra a proveedor"),
     ANULACION_COMPRA(TipoMovimiento.SALIDA, false, "Anulación de compra"),
     PRODUCCION(TipoMovimiento.ENTRADA, false, "Ingreso de producción terminada"),
-    ANULACION_PRODUCCION(TipoMovimiento.SALIDA, false, "Anulación de ingreso de producción");
+    ANULACION_PRODUCCION(TipoMovimiento.SALIDA, false, "Anulación de ingreso de producción"),
+    SEPARACION(TipoMovimiento.SALIDA, false, "Separada por un cliente"),
+    LIBERACION_SEPARACION(TipoMovimiento.ENTRADA, false, "Anulación de separación");
 
     private final TipoMovimiento tipo;
     private final boolean manual;
