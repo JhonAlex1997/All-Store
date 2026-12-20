@@ -86,9 +86,9 @@ class ReporteIntegrationTest extends TiendaDePrueba {
     }
 
     @Test
-    void porVendedorPorDiaYPorHora() {
-        assertThat(reporteService.porVendedor(hoy).filas()).singleElement().satisfies(f -> {
-            assertThat(f.vendedor()).isEqualTo("sistema");
+    void porCajeroPorDiaYPorHora() {
+        assertThat(reporteService.porCajero(hoy).filas()).singleElement().satisfies(f -> {
+            assertThat(f.cajero()).isEqualTo("sistema");
             assertThat(f.comprobantes()).isEqualTo(2);
             assertThat(f.prendas()).isEqualTo(3);
             assertThat(f.ventas()).isEqualByComparingTo("359.60");
@@ -141,18 +141,18 @@ class ReporteIntegrationTest extends TiendaDePrueba {
 
     @Test
     void seExportaAExcelYACsvConLasMismasColumnas() throws Exception {
-        Reporte<?> reporte = reporteService.porVendedor(hoy);
+        Reporte<?> reporte = reporteService.porCajero(hoy);
         byte[] xlsx = exportador.xlsx(reporte);
         try (XSSFWorkbook libro = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
             Sheet hoja = libro.getSheetAt(0);
-            assertThat(hoja.getRow(0).getCell(0).getStringCellValue()).isEqualTo("Vendedor");
+            assertThat(hoja.getRow(0).getCell(0).getStringCellValue()).isEqualTo("Cajero");
             assertThat(hoja.getRow(1).getCell(0).getStringCellValue()).isEqualTo("sistema");
             assertThat(hoja.getRow(1).getCell(6).getNumericCellValue()).isEqualTo(269.70);
         }
         String csv = new String(exportador.csv(reporteService.detalle(hoy)), StandardCharsets.UTF_8);
         assertThat(csv).startsWith("﻿comprobante_id,fecha,tipo,documento");
         assertThat(csv.split("\r\n")).hasSize(5);
-        assertThat(reporte.archivo("xlsx")).isEqualTo("ventas-por-vendedor_" + hoy.desde() + "_" + hoy.hasta() + ".xlsx");
+        assertThat(reporte.archivo("xlsx")).isEqualTo("ventas-por-cajero_" + hoy.desde() + "_" + hoy.hasta() + ".xlsx");
     }
 
     @Test

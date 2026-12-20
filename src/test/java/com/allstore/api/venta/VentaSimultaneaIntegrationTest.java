@@ -114,7 +114,7 @@ class VentaSimultaneaIntegrationTest {
                     VentaResponse venta = ventaService.crear(new VentaRequest(TipoComprobante.NOTA_VENTA, serie, null, null,
                             List.of(new VentaItemRequest(prenda, 1, null)),
                             List.of(new PagoRequest(MetodoPago.EFECTIVO, new BigDecimal("89.90"), null, null)),
-                            null, null, null));
+                            null, null, null, null));
                     vendidas.add(venta.id());
                     resultados.add("vendió");
                 } catch (Exception e) {
@@ -175,7 +175,7 @@ class VentaSimultaneaIntegrationTest {
         String clave = java.util.UUID.randomUUID().toString();
         VentaRequest venta = new VentaRequest(TipoComprobante.NOTA_VENTA, serie, null, null,
                 List.of(new VentaItemRequest(prenda, 1, null)),
-                List.of(new PagoRequest(MetodoPago.EFECTIVO, new BigDecimal("89.90"), null, null)), null, null, null);
+                List.of(new PagoRequest(MetodoPago.EFECTIVO, new BigDecimal("89.90"), null, null)), null, null, null, null);
 
         CountDownLatch salida = new CountDownLatch(1);
         ExecutorService hilos = Executors.newFixedThreadPool(2);
@@ -247,7 +247,7 @@ class VentaSimultaneaIntegrationTest {
                             ventas.add(ventaService.crear(new VentaRequest(TipoComprobante.NOTA_VENTA, serie, null, null,
                                     List.of(new VentaItemRequest(prenda, 1, null)),
                                     List.of(new PagoRequest(MetodoPago.EFECTIVO, new BigDecimal("89.90"), null, null)),
-                                    null, null, null)));
+                                    null, null, null, null)));
                         } catch (Exception e) {
                             errores.add(e.getMessage());
                         }

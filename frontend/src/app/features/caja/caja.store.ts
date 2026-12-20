@@ -12,6 +12,8 @@ import { CajaControllerService } from '../../core/api/services/caja-controller.s
 import { ClienteControllerService } from '../../core/api/services/cliente-controller.service';
 import { EmpresaControllerService } from '../../core/api/services/empresa-controller.service';
 import { SerieControllerService } from '../../core/api/services/serie-controller.service';
+import { VendedorControllerService } from '../../core/api/services/vendedor-controller.service';
+import { VendedorResponse } from '../../core/api/models/vendedor-response';
 import { SIN_AVISO } from '../../core/http/errores.interceptor';
 import { calcular, LineaCarrito } from './calculo';
 
@@ -40,6 +42,7 @@ interface CarritoGuardado {
   tipo: TipoVenta;
   proforma?: ProformaEnCaja | null;
   cliente?: ClienteResponse | null;
+  vendedorId?: number | null;
 }
 
 /**
@@ -50,6 +53,7 @@ interface CarritoGuardado {
 export class CajaStore {
   private readonly cajaApi = inject(CajaControllerService);
   private readonly serieApi = inject(SerieControllerService);
+  private readonly vendedorApi = inject(VendedorControllerService);
   private readonly clienteApi = inject(ClienteControllerService);
   private readonly empresaApi = inject(EmpresaControllerService);
 
@@ -60,12 +64,16 @@ export class CajaStore {
   readonly minimoPorMayor = signal(MINIMO_POR_DEFECTO);
   readonly series = signal<SerieResponse[]>([]);
   readonly generico = signal<ClienteResponse | null>(null);
+  /** Vendedores activos, para elegir quién atendió (comisión). */
+  readonly vendedores = signal<VendedorResponse[]>([]);
 
   private readonly guardado = leerCarrito();
   readonly lineas = signal<LineaCarrito[]>(this.guardado?.lineas ?? []);
   readonly porMayorManual = signal(this.guardado?.porMayorManual ?? false);
   /** Boleta por defecto; el tipo guardado solo se recupera si había una venta a medias. */
   readonly tipo = signal<TipoVenta>(this.guardado?.lineas?.length ? this.guardado.tipo : 'BOLETA');
+  /** Quien atendió al cliente; null = sin vendedor. Se elige en cada venta. */
+  readonly vendedorId = signal<number | null>(this.guardado?.lineas?.length ? this.guardado.vendedorId ?? null : null);
   /** null = "Clientes varios". Se recupera con la venta a medias: una proforma se cobra a su cliente. */
   readonly cliente = signal<ClienteResponse | null>(this.guardado?.lineas?.length ? this.guardado.cliente ?? null : null);
   readonly proforma = signal<ProformaEnCaja | null>(this.guardado?.lineas?.length ? this.guardado.proforma ?? null : null);
@@ -104,6 +112,7 @@ export class CajaStore {
       const datos: CarritoGuardado = {
         lineas: this.lineas(), porMayorManual: this.porMayorManual(), tipo: this.tipo(), proforma: this.proforma(),
         cliente: this.cliente(),
+        vendedorId: this.vendedorId(),
       };
       try {
         sessionStorage.setItem(CLAVE_CARRITO, JSON.stringify(datos));
@@ -126,14 +135,18 @@ export class CajaStore {
 
   async alAbrir(sesion: CajaResponse): Promise<void> {
     this.sesion.set(sesion);
-    const [series, empresa, generico] = await Promise.all([
+    const [series, empresa, generico, vendedores] = await Promise.all([
       this.serieApi.serieListar({ establecimientoId: sesion.establecimientoId }),
       this.empresaApi.empresaObtener(undefined, sinAviso()).catch(() => null),
       this.clienteApi.clienteObtenerGenerico().catch(() => null),
+      this.vendedorApi.vendedorListar({ soloActivos: true }).catch(() => []),
     ]);
     this.series.set(series);
     this.minimoPorMayor.set(empresa?.minimoPrendasPorMayor ?? MINIMO_POR_DEFECTO);
     this.generico.set(generico);
+    this.vendedores.set(vendedores);
+    // Un vendedor que se desactivó mientras la venta estaba a medias ya no se puede elegir.
+    if (!vendedores.some((v) => v.id === this.vendedorId())) this.vendedorId.set(null);
     this.estado.set('abierta');
   }
 
@@ -212,6 +225,7 @@ export class CajaStore {
   /** Deja la caja lista para la siguiente venta. */
   nuevaVenta(): void {
     this.proforma.set(null);
+    this.vendedorId.set(null);
     this.lineas.set([]);
     this.porMayorManual.set(false);
     this.cliente.set(null);

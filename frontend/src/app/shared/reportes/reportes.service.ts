@@ -16,19 +16,22 @@ export interface ReporteJson<T> {
 export interface VentaDiaFila { fecha: string; comprobantes: number; prendas: number; ventas: number; notasCredito: number; neto: number }
 export interface VentaProductoFila { productoId: number; codigo: string; producto: string; categoria: string; unidades: number; comprobantes: number; total: number; participacion: number }
 export interface VentaTallaColorFila { varianteId: number; sku: string; producto: string; talla: string; color: string; unidades: number; total: number; stockActual: number }
-export interface VentaVendedorFila { vendedor: string; comprobantes: number; prendas: number; ventas: number; notasCredito: number; notasDebito: number; neto: number; ticketPromedio: number; descuentos: number; porMayorManual: number }
+export interface VentaCajeroFila { cajero: string; comprobantes: number; prendas: number; ventas: number; notasCredito: number; notasDebito: number; neto: number; ticketPromedio: number; descuentos: number; porMayorManual: number }
+/** Comisión de un vendedor; vendedorId null = ventas sin vendedor (sin comisión). */
+export interface ComisionVendedorFila { vendedorId: number | null; vendedor: string; porcentaje: number; comprobantes: number; prendas: number; ventas: number; devoluciones: number; neto: number; comision: number }
 export interface VentaHoraFila { hora: number; rango: string; comprobantes: number; total: number }
 export interface VentaDiaSemanaFila { dia: number; nombre: string; comprobantes: number; total: number }
 export interface VentaCampanaFila { campanaId: number; campana: string; comprobantes: number; unidades: number; descuento: number; total: number }
 export interface SinRotacionFila { varianteId: number; sku: string; producto: string; talla: string; color: string; stock: number; precio: number; valorStock: number; ultimaVenta: string | null; diasSinVender: number }
 export interface DetalleVentaFila {
   comprobanteId: number; fecha: string; tipo: string; documento: string; estado: string; vigente: boolean; signo: number;
-  establecimiento: string; vendedor: string; clienteDocumento: string; clienteNombre: string; sku: string; producto: string;
+  establecimiento: string; cajero: string; vendedor: string | null; clienteDocumento: string; clienteNombre: string; sku: string; producto: string;
   talla: string; color: string; cantidad: number; precioUnitario: number; descuento: number; total: number; porMayor: boolean; metodosPago: string;
 }
 
 /** Nombre del endpoint (sin /api/reportes/). */
-export type NombreReporte = 'ventas-por-dia' | 'ventas-por-producto' | 'ventas-por-talla-color' | 'ventas-por-vendedor'
+export type NombreReporte = 'ventas-por-dia' | 'ventas-por-producto' | 'ventas-por-talla-color' | 'ventas-por-cajero'
+  | 'comisiones-por-vendedor'
   | 'ventas-por-hora' | 'ventas-por-dia-semana' | 'ventas-por-campana' | 'sin-rotacion' | 'detalle-ventas';
 
 export interface FiltroReporte {

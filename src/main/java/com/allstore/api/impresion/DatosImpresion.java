@@ -13,6 +13,7 @@ import java.util.List;
  * @param marcaDeAgua texto en diagonal (ej. "ANULADO" o "SIN VALIDEZ TRIBUTARIA"); null = ninguna
  * @param codigoQr    texto del QR de SUNAT; null si no aplica (nota de venta) o aún no se firmó
  * @param leyenda     pie obligatorio, ej. "Representación impresa de la Boleta de Venta Electrónica..."
+ * @param vendedor    quien atendió al cliente; null si no se indicó
  * @param vigenteHasta solo proformas: último día en que se respetan los precios (sin pagos ni QR)
  * @param anchoTicketMm ancho del papel del ticket: 80 o 58
  * @param mensajePie   texto de la tienda al pie del ticket (política de cambios...); null = ninguno
@@ -26,6 +27,7 @@ public record DatosImpresion(
         String direccionEstablecimiento,
         OffsetDateTime fechaEmision,
         String cajero,
+        String vendedor,
         Cliente cliente,
         Referencia referencia,
         List<Linea> lineas,

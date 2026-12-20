@@ -2,6 +2,7 @@ package com.allstore.api.reporte.service;
 
 import com.allstore.api.common.exception.BusinessException;
 import com.allstore.api.config.JpaAuditingConfig;
+import com.allstore.api.reporte.dto.ComisionVendedorFila;
 import com.allstore.api.reporte.dto.DetalleVentaFila;
 import com.allstore.api.reporte.dto.SinRotacionFila;
 import com.allstore.api.reporte.dto.VentaCampanaFila;
@@ -10,7 +11,7 @@ import com.allstore.api.reporte.dto.VentaDiaSemanaFila;
 import com.allstore.api.reporte.dto.VentaHoraFila;
 import com.allstore.api.reporte.dto.VentaProductoFila;
 import com.allstore.api.reporte.dto.VentaTallaColorFila;
-import com.allstore.api.reporte.dto.VentaVendedorFila;
+import com.allstore.api.reporte.dto.VentaCajeroFila;
 import com.allstore.api.reporte.exportacion.Columna;
 import com.allstore.api.reporte.exportacion.Reporte;
 import lombok.RequiredArgsConstructor;
@@ -50,8 +51,8 @@ public class ReporteService {
      * Quién hizo la venta: la boleta de una nota de venta convertida, o la reemisión de un
      * rechazado, la crea otro usuario (o el mismo, otro día) pero la venta fue del original.
      */
-    private static final String VENDEDOR = "coalesce(o.created_by, r.created_by, c.created_by)";
-    private static final String UNIONES_VENDEDOR = """
+    private static final String CAJERO = "coalesce(o.created_by, r.created_by, c.created_by)";
+    private static final String UNIONES_CAJERO = """
             left join comprobante o on o.id = c.comprobante_origen_id and c.tipo_comprobante in ('NV', '03', '01')
             left join comprobante r on r.id = c.reemplaza_id
             """;
@@ -151,9 +152,9 @@ public class ReporteService {
                 Columna.entero("Stock actual", VentaTallaColorFila::stockActual)));
     }
 
-    public Reporte<VentaVendedorFila> porVendedor(Periodo p) {
-        List<VentaVendedorFila> filas = jdbc.query("""
-                select %s vendedor,
+    public Reporte<VentaCajeroFila> porCajero(Periodo p) {
+        List<VentaCajeroFila> filas = jdbc.query("""
+                select %s cajero,
                        count(*) filter (where c.tipo_comprobante in %s) comprobantes,
                        coalesce(sum(%s * u.unidades), 0) prendas,
                        coalesce(sum(c.total) filter (where c.tipo_comprobante in %s), 0) ventas,
@@ -168,28 +169,71 @@ public class ReporteService {
                 where %s
                 group by 1
                 order by ventas desc
-                """.formatted(VENDEDOR, VENTAS, SIGNO, VENTAS, VENTAS, VENTAS, UNIONES_VENDEDOR, vigentes(true)),
+                """.formatted(CAJERO, VENTAS, SIGNO, VENTAS, VENTAS, VENTAS, UNIONES_CAJERO, vigentes(true)),
                 parametros(p), (rs, i) -> {
                     long comprobantes = rs.getLong(2);
                     BigDecimal ventas = dinero(rs, 4);
                     BigDecimal nc = dinero(rs, 5);
                     BigDecimal nd = dinero(rs, 6);
-                    return new VentaVendedorFila(rs.getString(1), comprobantes, rs.getLong(3), ventas, nc, nd,
+                    return new VentaCajeroFila(rs.getString(1), comprobantes, rs.getLong(3), ventas, nc, nd,
                             ventas.subtract(nc).add(nd),
                             comprobantes == 0 ? BigDecimal.ZERO.setScale(2) : ventas.divide(BigDecimal.valueOf(comprobantes), 2, RoundingMode.HALF_UP),
                             dinero(rs, 7), rs.getLong(8));
                 });
-        return new Reporte<>("ventas-por-vendedor", "Ventas por vendedor", p.desde(), p.hasta(), filas, List.of(
-                Columna.texto("Vendedor", VentaVendedorFila::vendedor),
-                Columna.entero("Comprobantes", VentaVendedorFila::comprobantes),
-                Columna.entero("Prendas", VentaVendedorFila::prendas),
-                Columna.moneda("Ventas (S/)", VentaVendedorFila::ventas),
-                Columna.moneda("Notas de crédito (S/)", VentaVendedorFila::notasCredito),
-                Columna.moneda("Notas de débito (S/)", VentaVendedorFila::notasDebito),
-                Columna.moneda("Neto (S/)", VentaVendedorFila::neto),
-                Columna.moneda("Ticket promedio (S/)", VentaVendedorFila::ticketPromedio),
-                Columna.moneda("Descuentos (S/)", VentaVendedorFila::descuentos),
-                Columna.entero("Por mayor manual", VentaVendedorFila::porMayorManual)));
+        return new Reporte<>("ventas-por-cajero", "Ventas por cajero", p.desde(), p.hasta(), filas, List.of(
+                Columna.texto("Cajero", VentaCajeroFila::cajero),
+                Columna.entero("Comprobantes", VentaCajeroFila::comprobantes),
+                Columna.entero("Prendas", VentaCajeroFila::prendas),
+                Columna.moneda("Ventas (S/)", VentaCajeroFila::ventas),
+                Columna.moneda("Notas de crédito (S/)", VentaCajeroFila::notasCredito),
+                Columna.moneda("Notas de débito (S/)", VentaCajeroFila::notasDebito),
+                Columna.moneda("Neto (S/)", VentaCajeroFila::neto),
+                Columna.moneda("Ticket promedio (S/)", VentaCajeroFila::ticketPromedio),
+                Columna.moneda("Descuentos (S/)", VentaCajeroFila::descuentos),
+                Columna.entero("Por mayor manual", VentaCajeroFila::porMayorManual)));
+    }
+
+    /**
+     * Comisión de cada vendedor: un porcentaje de lo que vendió (notas de venta, boletas y facturas
+     * vigentes, con IGV) menos sus devoluciones (notas de crédito, que heredan el vendedor de la venta).
+     * Las notas de débito no cuentan. Las ventas sin vendedor salen en su propia fila, sin comisión.
+     */
+    public Reporte<ComisionVendedorFila> comisiones(Periodo p) {
+        List<ComisionVendedorFila> filas = jdbc.query("""
+                select v.id, coalesce(v.nombre, 'Sin vendedor'), coalesce(v.porcentaje_comision, 0),
+                       count(*) filter (where c.tipo_comprobante in %s),
+                       coalesce(sum(%s * u.unidades), 0),
+                       coalesce(sum(c.total) filter (where c.tipo_comprobante in %s), 0),
+                       coalesce(sum(c.total) filter (where c.tipo_comprobante = '07'), 0)
+                from comprobante c
+                left join vendedor v on v.id = c.vendedor_id
+                left join (select comprobante_id, sum(cantidad) unidades from comprobante_detalle
+                           where variante_id is not null group by comprobante_id) u on u.comprobante_id = c.id
+                where c.estado = 'EMITIDO' and c.tipo_comprobante in ('NV', '03', '01', '07')
+                  and c.fecha_emision >= :desde and c.fecha_emision < :hasta
+                  and (cast(:est as bigint) is null or c.establecimiento_id = :est)
+                group by v.id, v.nombre, v.porcentaje_comision
+                order by v.id is null, 6 desc
+                """.formatted(VENTAS, SIGNO, VENTAS), parametros(p), (rs, i) -> {
+                    Long id = rs.getObject(1, Long.class);
+                    BigDecimal porcentaje = rs.getBigDecimal(3).setScale(2, RoundingMode.HALF_UP);
+                    BigDecimal ventas = dinero(rs, 6);
+                    BigDecimal devoluciones = dinero(rs, 7);
+                    BigDecimal neto = ventas.subtract(devoluciones);
+                    BigDecimal comision = id == null ? BigDecimal.ZERO.setScale(2)
+                            : neto.multiply(porcentaje).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                    return new ComisionVendedorFila(id, rs.getString(2), porcentaje, rs.getLong(4), rs.getLong(5), ventas,
+                            devoluciones, neto, comision);
+                });
+        return new Reporte<>("comisiones-por-vendedor", "Comisiones por vendedor", p.desde(), p.hasta(), filas, List.of(
+                Columna.texto("Vendedor", ComisionVendedorFila::vendedor),
+                Columna.entero("Comprobantes", ComisionVendedorFila::comprobantes),
+                Columna.entero("Prendas", ComisionVendedorFila::prendas),
+                Columna.moneda("Ventas (S/)", ComisionVendedorFila::ventas),
+                Columna.moneda("Devoluciones (S/)", ComisionVendedorFila::devoluciones),
+                Columna.moneda("Neto (S/)", ComisionVendedorFila::neto),
+                Columna.porcentaje("% comisión", ComisionVendedorFila::porcentaje),
+                Columna.moneda("Comisión (S/)", ComisionVendedorFila::comision)));
     }
 
     public Reporte<VentaHoraFila> porHora(Periodo p) {
@@ -307,7 +351,8 @@ public class ReporteService {
                        e.nombre, %s, c.cliente_tipo_documento, c.cliente_numero_documento, c.cliente_nombre,
                        d.sku, pr.nombre, ca.nombre, t.codigo, co.nombre, d.cantidad, d.precio_unitario, d.descuento,
                        d.valor_venta, d.igv, d.total, c.por_mayor,
-                       (select string_agg(distinct pg.metodo, ',') from comprobante_pago pg where pg.comprobante_id = c.id)
+                       (select string_agg(distinct pg.metodo, ',') from comprobante_pago pg where pg.comprobante_id = c.id),
+                       (select vd.nombre from vendedor vd where vd.id = c.vendedor_id)
                 from comprobante_detalle d
                 join comprobante c on c.id = d.comprobante_id
                 join establecimiento e on e.id = c.establecimiento_id
@@ -320,12 +365,12 @@ public class ReporteService {
                 where c.fecha_emision >= :desde and c.fecha_emision < :hasta
                   and (cast(:est as bigint) is null or c.establecimiento_id = :est)
                 order by c.fecha_emision, c.id, d.item
-                """.formatted(VENDEDOR, UNIONES_VENDEDOR), parametros(p), (rs, i) -> new DetalleVentaFila(rs.getLong(1),
+                """.formatted(CAJERO, UNIONES_CAJERO), parametros(p), (rs, i) -> new DetalleVentaFila(rs.getLong(1),
                 fecha(rs.getTimestamp(2)), nombreTipo(rs.getString(3)), rs.getString(4), rs.getString(5), rs.getBoolean(6),
                 rs.getInt(7), rs.getString(8), rs.getString(9), rs.getString(10), rs.getString(11), rs.getString(12),
                 rs.getString(13), rs.getString(14), rs.getString(15), rs.getString(16), rs.getString(17), rs.getInt(18),
                 dinero(rs, 19), dinero(rs, 20), dinero(rs, 21), dinero(rs, 22), dinero(rs, 23), rs.getBoolean(24),
-                rs.getString(25)));
+                rs.getString(25), rs.getString(26)));
         return new Reporte<>("detalle-ventas", "Detalle de ventas", p.desde(), p.hasta(), filas, List.of(
                 Columna.entero("comprobante_id", DetalleVentaFila::comprobanteId),
                 Columna.fechaHora("fecha", DetalleVentaFila::fecha),
@@ -335,6 +380,7 @@ public class ReporteService {
                 Columna.siNo("vigente", DetalleVentaFila::vigente),
                 Columna.entero("signo", DetalleVentaFila::signo),
                 Columna.texto("establecimiento", DetalleVentaFila::establecimiento),
+                Columna.texto("cajero", DetalleVentaFila::cajero),
                 Columna.texto("vendedor", DetalleVentaFila::vendedor),
                 Columna.texto("cliente_tipo_documento", DetalleVentaFila::clienteTipoDocumento),
                 Columna.texto("cliente_documento", DetalleVentaFila::clienteDocumento),

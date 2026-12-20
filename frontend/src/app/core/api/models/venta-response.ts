@@ -9,6 +9,7 @@ import { VentaResponsePago } from '../models/venta-response-pago';
 export interface VentaResponse {
   bajaSunat?: BajaSunatInfo;
   cajaSesionId?: number;
+  cajero?: string;
   cliente?: VentaResponseCliente;
   codigoTipo?: string;
   comprobanteOrigen?: string;
@@ -44,6 +45,7 @@ export interface VentaResponse {
   totalDescuento?: number;
   totalIgv?: number;
   vendedor?: string;
+  vendedorId?: number;
   vuelto?: number;
   whatsappEntrega?: string;
 }

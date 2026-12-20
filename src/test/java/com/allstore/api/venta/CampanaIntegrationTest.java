@@ -81,7 +81,7 @@ class CampanaIntegrationTest extends TiendaDePrueba {
         productoService.actualizar(modelo, new ProductoUpdateRequest("Jean prueba", null, 1L, new BigDecimal("89.90"),
                 new BigDecimal("70.00"), true), null);
         VentaResponse mayor = ventaService.crear(new VentaRequest(TipoComprobante.NOTA_VENTA, serieNotaVenta, null, null,
-                List.of(item(jeanA, 3, null)), List.of(efectivo("210.00", null)), null, null, null));
+                List.of(item(jeanA, 3, null)), List.of(efectivo("210.00", null)), null, null, null, null));
         assertThat(mayor.detalles().getFirst().campanaId()).isNull();
         assertThat(mayor.detalles().getFirst().precioUnitario()).isEqualByComparingTo("70.00");
     }

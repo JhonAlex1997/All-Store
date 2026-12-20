@@ -17,6 +17,55 @@
     }
   ],
   "paths": {
+    "/api/vendedores/{id}": {
+      "put": {
+        "tags": [
+          "vendedor-controller"
+        ],
+        "operationId": "vendedorActualizar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VendedorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendedorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/usuarios/{id}": {
       "put": {
         "tags": [
@@ -1131,11 +1180,20 @@
             }
           },
           {
-            "name": "vendedor",
+            "name": "cajero",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "vendedorId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
             }
           },
           {
@@ -1622,6 +1680,68 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VentaResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vendedores": {
+      "get": {
+        "tags": [
+          "vendedor-controller"
+        ],
+        "operationId": "vendedorListar",
+        "parameters": [
+          {
+            "name": "soloActivos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VendedorResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "vendedor-controller"
+        ],
+        "operationId": "vendedorCrear",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VendedorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendedorResponse"
                 }
               }
             }
@@ -4710,11 +4830,20 @@
             }
           },
           {
-            "name": "vendedor",
+            "name": "cajero",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "vendedorId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
             }
           },
           {
@@ -5101,69 +5230,6 @@
         }
       }
     },
-    "/api/reportes/ventas-por-vendedor": {
-      "get": {
-        "tags": [
-          "reporte-controller"
-        ],
-        "operationId": "reportePorVendedor",
-        "parameters": [
-          {
-            "name": "desde",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
-          },
-          {
-            "name": "hasta",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
-          },
-          {
-            "name": "establecimientoId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
-            "name": "formato",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "JSON",
-              "enum": [
-                "JSON",
-                "XLSX",
-                "CSV"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/reportes/ventas-por-talla-color": {
       "get": {
         "tags": [
@@ -5542,6 +5608,69 @@
         }
       }
     },
+    "/api/reportes/ventas-por-cajero": {
+      "get": {
+        "tags": [
+          "reporte-controller"
+        ],
+        "operationId": "reportePorCajero",
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "establecimientoId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "formato",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "JSON",
+              "enum": [
+                "JSON",
+                "XLSX",
+                "CSV"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/reportes/sin-rotacion": {
       "get": {
         "tags": [
@@ -5638,6 +5767,69 @@
             "schema": {
               "type": "string",
               "default": "CSV",
+              "enum": [
+                "JSON",
+                "XLSX",
+                "CSV"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reportes/comisiones-por-vendedor": {
+      "get": {
+        "tags": [
+          "reporte-controller"
+        ],
+        "operationId": "reporteComisiones",
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "establecimientoId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "formato",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "JSON",
               "enum": [
                 "JSON",
                 "XLSX",
@@ -7293,6 +7485,59 @@
   },
   "components": {
     "schemas": {
+      "VendedorRequest": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "documento": {
+            "type": "string",
+            "maxLength": 15,
+            "minLength": 0,
+            "pattern": "[A-Za-z0-9]*"
+          },
+          "porcentajeComision": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0
+          },
+          "activo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "nombre",
+          "porcentajeComision"
+        ]
+      },
+      "VendedorResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "documento": {
+            "type": "string"
+          },
+          "porcentajeComision": {
+            "type": "number"
+          },
+          "activo": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "UsuarioUpdateRequest": {
         "type": "object",
         "properties": {
@@ -8928,6 +9173,10 @@
             "format": "email",
             "maxLength": 120,
             "minLength": 0
+          },
+          "vendedorId": {
+            "type": "integer",
+            "format": "int64"
           }
         },
         "required": [
@@ -9073,6 +9322,13 @@
           },
           "porMayorManual": {
             "type": "boolean"
+          },
+          "cajero": {
+            "type": "string"
+          },
+          "vendedorId": {
+            "type": "integer",
+            "format": "int64"
           },
           "vendedor": {
             "type": "string"
@@ -11517,6 +11773,9 @@
               "CONVERTIDO",
               "REEMPLAZADO"
             ]
+          },
+          "cajero": {
+            "type": "string"
           },
           "vendedor": {
             "type": "string"

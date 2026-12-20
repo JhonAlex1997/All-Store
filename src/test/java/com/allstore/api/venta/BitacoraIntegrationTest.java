@@ -64,7 +64,7 @@ class BitacoraIntegrationTest extends TiendaDePrueba {
         VentaResponse conDescuento = vender(TipoComprobante.NOTA_VENTA, serieNotaVenta, null,
                 List.of(item(jeanA, 1, "10.00"), item(jeanB, 1, null)), List.of(efectivo("169.80", null)));
         VentaResponse porMayor = ventaService.crear(new VentaRequest(TipoComprobante.NOTA_VENTA, serieNotaVenta, null, null,
-                List.of(item(jeanB, 1, null)), List.of(efectivo("80.00", null)), true, null, null));
+                List.of(item(jeanB, 1, null)), List.of(efectivo("80.00", null)), true, null, null, null));
 
         assertThat(bitacora.consultar(null, null, null, null, "COMPROBANTE", normal.id(), PageRequest.of(0, 10)).content()).isEmpty();
         assertThat(registros(AccionBitacora.DESCUENTO_EN_VENTA, conDescuento.id())).singleElement().satisfies(r -> {

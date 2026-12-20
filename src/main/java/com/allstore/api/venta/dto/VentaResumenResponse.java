@@ -25,6 +25,7 @@ public record VentaResumenResponse(
         String clienteNombre,
         BigDecimal total,
         EstadoComprobante estado,
+        String cajero,
         String vendedor,
         List<MetodoPago> metodosPago,
         boolean porMayor,
@@ -34,6 +35,6 @@ public record VentaResumenResponse(
     public static VentaResumenResponse from(Comprobante c, List<MetodoPago> metodosPago, EstadoSunat estadoSunat) {
         return new VentaResumenResponse(c.getId(), c.getTipoComprobante(), c.getNumeroImpreso(), c.getFechaEmision(),
                 c.getClienteNumeroDocumento(), c.getClienteNombre(), c.getTotal(), c.getEstado(), c.getCreatedBy(),
-                metodosPago, c.isPorMayor(), c.isPorMayorManual(), estadoSunat);
+                c.getVendedor() == null ? null : c.getVendedor().getNombre(), metodosPago, c.isPorMayor(), c.isPorMayorManual(), estadoSunat);
     }
 }

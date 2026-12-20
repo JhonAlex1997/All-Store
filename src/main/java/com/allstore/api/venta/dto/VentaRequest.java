@@ -40,6 +40,8 @@ public record VentaRequest(
         String whatsapp,
         @Email(message = "El correo no es válido")
         @Size(max = 120, message = "El correo no puede superar 120 caracteres")
-        String correo
+        String correo,
+        /** Quien atendió al cliente (comisión); vacío = sin vendedor. */
+        Long vendedorId
 ) {
 }

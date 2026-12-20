@@ -19,7 +19,8 @@ import java.util.List;
  * @param hasta          fecha de emisión hasta (inclusive)
  * @param metodoPago     comprobantes con al menos un pago por alguno de esos métodos
  * @param porMayorManual true: solo los que el cajero dio por mayor sin llegar al mínimo de prendas
- * @param vendedor       usuario que hizo la venta
+ * @param cajero       usuario que hizo la venta
+ * @param vendedorId   vendedor que atendió al cliente
  * @param cajaSesionId   caja en que se cobró o se devolvió el dinero
  * @param estadoSunat    estado ante SUNAT (las notas de venta no se envían y no aparecen)
  * @param totalDesde     total del comprobante desde (inclusive)
@@ -34,7 +35,8 @@ public record FiltroVentas(
         List<MetodoPago> metodoPago,
         Boolean porMayor,
         Boolean porMayorManual,
-        String vendedor,
+        String cajero,
+        Long vendedorId,
         Long clienteId,
         Long cajaSesionId,
         List<EstadoSunat> estadoSunat,
@@ -43,8 +45,8 @@ public record FiltroVentas(
         String busqueda
 ) {
     /** Los mismos filtros, solo con las ventas de ese usuario. */
-    public FiltroVentas delVendedor(String usuario) {
+    public FiltroVentas delCajero(String usuario) {
         return new FiltroVentas(tipoComprobante, estado, establecimientoId, desde, hasta, metodoPago, porMayor,
-                porMayorManual, usuario, clienteId, cajaSesionId, estadoSunat, totalDesde, totalHasta, busqueda);
+                porMayorManual, usuario, vendedorId, clienteId, cajaSesionId, estadoSunat, totalDesde, totalHasta, busqueda);
     }
 }

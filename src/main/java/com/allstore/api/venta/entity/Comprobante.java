@@ -1,5 +1,6 @@
 package com.allstore.api.venta.entity;
 
+import com.allstore.api.vendedor.entity.Vendedor;
 import com.allstore.api.caja.entity.CajaSesion;
 import com.allstore.api.cliente.entity.Cliente;
 import com.allstore.api.common.entity.BaseEntity;
@@ -166,6 +167,11 @@ public class Comprobante extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "caja_sesion_id", updatable = false)
     private CajaSesion cajaSesion;
+
+    /** Quien atendió al cliente (gana la comisión); null si no se indicó. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "vendedor_id")
+    private Vendedor vendedor;
 
     /**
      * Código aleatorio del enlace público con que el cliente descarga su comprobante sin iniciar

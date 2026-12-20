@@ -87,6 +87,7 @@ public class NotaCreditoService {
         nota.setCajaSesion(caja);
         nota.copiarClienteDe(origen);
         nota.setComprobanteOrigen(origen);
+        nota.setVendedor(origen.getVendedor());
         nota.setMotivoNotaCredito(request.motivo());
         nota.setSustento(request.sustento().trim());
 

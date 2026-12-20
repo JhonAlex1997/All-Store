@@ -20,7 +20,7 @@ public record DetalleVentaFila(
         boolean vigente,
         int signo,
         String establecimiento,
-        String vendedor,
+        String cajero,
         String clienteTipoDocumento,
         String clienteDocumento,
         String clienteNombre,
@@ -36,6 +36,8 @@ public record DetalleVentaFila(
         BigDecimal igv,
         BigDecimal total,
         boolean porMayor,
-        String metodosPago
+        String metodosPago,
+        /** Quien atendió al cliente; null si no se indicó. */
+        String vendedor
 ) {
 }

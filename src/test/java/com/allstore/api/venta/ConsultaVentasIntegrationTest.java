@@ -92,7 +92,7 @@ class ConsultaVentasIntegrationTest extends TiendaDePrueba {
                 List.of(new ItemDevolucionRequest(jeanA, 1)))).numero();
 
         boletaPorMayorManual = ventaService.crear(new VentaRequest(TipoComprobante.BOLETA, serieBoleta, null, null,
-                List.of(item(jeanB, 1, null)), List.of(efectivo("70.00", null)), true, null, null)).numero();
+                List.of(item(jeanB, 1, null)), List.of(efectivo("70.00", null)), true, null, null, null)).numero();
     }
 
     @Test
@@ -124,12 +124,12 @@ class ConsultaVentasIntegrationTest extends TiendaDePrueba {
     }
 
     @Test
-    void filtraPorFechaVendedorClienteCajaYMonto() throws Exception {
+    void filtraPorFechaCajeroClienteCajaYMonto() throws Exception {
         LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
         listar("desde=" + hoy + "&hasta=" + hoy).andExpect(jsonPath("$.content", hasSize(8)));
         listar("hasta=" + hoy.minusDays(1)).andExpect(jsonPath("$.content", hasSize(0)));
-        listar("vendedor=SISTEMA").andExpect(jsonPath("$.content", hasSize(8)));
-        listar("vendedor=otro").andExpect(jsonPath("$.content", hasSize(0)));
+        listar("cajero=SISTEMA").andExpect(jsonPath("$.content", hasSize(8)));
+        listar("cajero=otro").andExpect(jsonPath("$.content", hasSize(0)));
         listar("clienteId=" + clienteRuc).andExpect(jsonPath("$.content[*].numero", containsInAnyOrder(facturaMixta)));
         listar("totalDesde=100&totalHasta=300")
                 .andExpect(jsonPath("$.content[*].numero", containsInAnyOrder(boletaYapePorMayor)));
@@ -182,8 +182,8 @@ class ConsultaVentasIntegrationTest extends TiendaDePrueba {
                     List.of(efectivo("89.90", null))).numero();
 
             listar("").andExpect(jsonPath("$.content[*].numero", containsInAnyOrder(suya)));
-            // Pedir las de otro vendedor no cambia nada: el filtro lo pone el servidor.
-            listar("vendedor=sistema").andExpect(jsonPath("$.content[*].numero", containsInAnyOrder(suya)));
+            // Pedir las de otro cajero no cambia nada: el filtro lo pone el servidor.
+            listar("cajero=sistema").andExpect(jsonPath("$.content[*].numero", containsInAnyOrder(suya)));
             // Con el ticket en la mano (número exacto) encuentra la venta de otro, para reimprimirla o cambiarla.
             listar("busqueda=" + facturaMixta).andExpect(jsonPath("$.content[*].numero", containsInAnyOrder(facturaMixta)));
             // Sin caja abierta en ese local, recorrer los números no sirve para ver ventas ajenas.

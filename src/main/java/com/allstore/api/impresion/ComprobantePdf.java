@@ -115,6 +115,9 @@ public class ComprobantePdf {
 
         dosColumnas(t, "Fecha:", FECHA_HORA.format(d.fechaEmision()), m.normal(), m.normal());
         dosColumnas(t, d.esProforma() ? "Atendido por:" : "Cajero:", d.cajero(), m.normal(), m.normal());
+        if (d.vendedor() != null) {
+            dosColumnas(t, "Vendedor:", d.vendedor(), m.normal(), m.normal());
+        }
         if (d.esProforma()) {
             dosColumnas(t, "Válida hasta:", FECHA.format(d.vigenteHasta()), m.normal(), m.negrita());
         }
@@ -254,6 +257,10 @@ public class ComprobantePdf {
             etiquetaValor(datos, "Hora:", HORA.format(d.fechaEmision()), negrita, normal);
             etiquetaValor(datos, "Dirección:", c.direccion() != null ? c.direccion() : "-", negrita, normal);
             etiquetaValor(datos, "Moneda:", "SOLES", negrita, normal);
+            if (d.vendedor() != null) {
+                etiquetaValor(datos, "Vendedor:", d.vendedor(), negrita, normal);
+                etiquetaValor(datos, "", "", negrita, normal);
+            }
             if (d.esProforma()) {
                 etiquetaValor(datos, "", "", negrita, normal);
                 etiquetaValor(datos, "Válida hasta:", FECHA.format(d.vigenteHasta()), negrita, negrita);

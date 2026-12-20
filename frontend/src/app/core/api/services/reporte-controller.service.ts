@@ -9,8 +9,12 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { reporteComisiones } from '../fn/reporte-controller/reporte-comisiones';
+import { ReporteComisiones$Params } from '../fn/reporte-controller/reporte-comisiones';
 import { reporteDetalle } from '../fn/reporte-controller/reporte-detalle';
 import { ReporteDetalle$Params } from '../fn/reporte-controller/reporte-detalle';
+import { reportePorCajero } from '../fn/reporte-controller/reporte-por-cajero';
+import { ReportePorCajero$Params } from '../fn/reporte-controller/reporte-por-cajero';
 import { reportePorCampana } from '../fn/reporte-controller/reporte-por-campana';
 import { ReportePorCampana$Params } from '../fn/reporte-controller/reporte-por-campana';
 import { reportePorDia } from '../fn/reporte-controller/reporte-por-dia';
@@ -23,8 +27,6 @@ import { reportePorProducto } from '../fn/reporte-controller/reporte-por-product
 import { ReportePorProducto$Params } from '../fn/reporte-controller/reporte-por-producto';
 import { reportePorTallaColor } from '../fn/reporte-controller/reporte-por-talla-color';
 import { ReportePorTallaColor$Params } from '../fn/reporte-controller/reporte-por-talla-color';
-import { reportePorVendedor } from '../fn/reporte-controller/reporte-por-vendedor';
-import { ReportePorVendedor$Params } from '../fn/reporte-controller/reporte-por-vendedor';
 import { reporteSinRotacion } from '../fn/reporte-controller/reporte-sin-rotacion';
 import { ReporteSinRotacion$Params } from '../fn/reporte-controller/reporte-sin-rotacion';
 
@@ -32,35 +34,6 @@ import { ReporteSinRotacion$Params } from '../fn/reporte-controller/reporte-sin-
 export class ReporteControllerService extends BaseService {
   constructor(config: ApiConfiguration, http: HttpClient) {
     super(config, http);
-  }
-
-  /** Path part for operation `reportePorVendedor()` */
-  static readonly ReportePorVendedorPath = '/api/reportes/ventas-por-vendedor';
-
-  /**
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `reportePorVendedor()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  reportePorVendedor$Response(params?: ReportePorVendedor$Params, context?: HttpContext): Promise<StrictHttpResponse<{
-}>> {
-    const obs = reportePorVendedor(this.http, this.rootUrl, params, context);
-    return firstValueFrom(obs);
-  }
-
-  /**
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `reportePorVendedor$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  reportePorVendedor(params?: ReportePorVendedor$Params, context?: HttpContext): Promise<{
-}> {
-    const resp = this.reportePorVendedor$Response(params, context);
-    return resp.then((r: StrictHttpResponse<{
-}>): {
-} => r.body);
   }
 
   /** Path part for operation `reportePorTallaColor()` */
@@ -237,6 +210,35 @@ export class ReporteControllerService extends BaseService {
 } => r.body);
   }
 
+  /** Path part for operation `reportePorCajero()` */
+  static readonly ReportePorCajeroPath = '/api/reportes/ventas-por-cajero';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `reportePorCajero()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  reportePorCajero$Response(params?: ReportePorCajero$Params, context?: HttpContext): Promise<StrictHttpResponse<{
+}>> {
+    const obs = reportePorCajero(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `reportePorCajero$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  reportePorCajero(params?: ReportePorCajero$Params, context?: HttpContext): Promise<{
+}> {
+    const resp = this.reportePorCajero$Response(params, context);
+    return resp.then((r: StrictHttpResponse<{
+}>): {
+} => r.body);
+  }
+
   /** Path part for operation `reporteSinRotacion()` */
   static readonly ReporteSinRotacionPath = '/api/reportes/sin-rotacion';
 
@@ -290,6 +292,35 @@ export class ReporteControllerService extends BaseService {
   reporteDetalle(params?: ReporteDetalle$Params, context?: HttpContext): Promise<{
 }> {
     const resp = this.reporteDetalle$Response(params, context);
+    return resp.then((r: StrictHttpResponse<{
+}>): {
+} => r.body);
+  }
+
+  /** Path part for operation `reporteComisiones()` */
+  static readonly ReporteComisionesPath = '/api/reportes/comisiones-por-vendedor';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `reporteComisiones()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  reporteComisiones$Response(params?: ReporteComisiones$Params, context?: HttpContext): Promise<StrictHttpResponse<{
+}>> {
+    const obs = reporteComisiones(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `reporteComisiones$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  reporteComisiones(params?: ReporteComisiones$Params, context?: HttpContext): Promise<{
+}> {
+    const resp = this.reporteComisiones$Response(params, context);
     return resp.then((r: StrictHttpResponse<{
 }>): {
 } => r.body);

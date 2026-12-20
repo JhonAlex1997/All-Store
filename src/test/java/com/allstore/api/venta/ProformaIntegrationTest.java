@@ -238,7 +238,7 @@ class ProformaIntegrationTest extends TiendaDePrueba {
     private static VentaRequest venta(TipoComprobante tipo, Long serieId, Long clienteId, String total,
                                       VentaItemRequest... items) {
         return new VentaRequest(tipo, serieId, clienteId, null, List.of(items), List.of(efectivo(total, null)),
-                null, null, null);
+                null, null, null, null);
     }
 
     private static List<Long> ids(List<ProformaResponse> proformas) {

@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { TooltipModule } from 'primeng/tooltip';
@@ -40,7 +41,7 @@ import { ResultadoDialogo } from './resultado-dialogo';
  */
 @Component({
   selector: 'as-caja-pagina',
-  imports: [FormsModule, RouterLink, ButtonModule, DialogModule, InputTextModule, SelectButtonModule, ToggleSwitchModule,
+  imports: [FormsModule, RouterLink, ButtonModule, DialogModule, InputTextModule, SelectModule, SelectButtonModule, ToggleSwitchModule,
     TooltipModule, EscanerDirective, FechaLimaPipe, SolesPipe, AbrirCaja, CierreDialogo, ClienteCaja, CobroDialogo,
     MovimientoDialogo, ProductoCaja, ResultadoDialogo, ProformaAcciones],
   providers: [CajaStore],

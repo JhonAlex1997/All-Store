@@ -136,6 +136,11 @@
               <small class="alerta">No hay serie activa de este comprobante en el local.</small>
             }
             <as-cliente-caja />
+            @if (store.vendedores().length) {
+              <p-select [options]="store.vendedores()" [ngModel]="store.vendedorId()" (ngModelChange)="store.vendedorId.set($event ?? null)"
+                        optionLabel="nombre" optionValue="id" placeholder="Vendedor que atendió (opcional)" [showClear]="true"
+                        styleClass="vendedor" ariaLabel="Vendedor que atendió" fluid />
+            }
           </div>
 
           <div class="totales">

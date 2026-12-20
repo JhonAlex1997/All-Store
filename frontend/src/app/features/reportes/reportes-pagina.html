@@ -1,7 +1,7 @@
 <div class="as-pagina-titulo">
   <div>
     <h1>Reportes</h1>
-    <div class="as-sub">Cómo va tu tienda: ventas, productos, tallas, cajeros y mercadería que no rota.</div>
+    <div class="as-sub">Cómo va tu tienda: ventas, productos, tallas, comisiones de vendedores, cajeros y mercadería que no rota.</div>
   </div>
 </div>
 
@@ -24,6 +24,7 @@
     <p-tab value="resumen">Resumen</p-tab>
     <p-tab value="productos">Productos</p-tab>
     <p-tab value="tallas">Tallas y colores</p-tab>
+    <p-tab value="comisiones">Comisiones</p-tab>
     <p-tab value="cajeros">Cajeros</p-tab>
     <p-tab value="horas">Horas y días</p-tab>
     <p-tab value="campanas">Campañas</p-tab>
@@ -94,6 +95,34 @@
       </div>
     </p-tabpanel>
 
+    <!-- Comisiones de vendedores -->
+    <p-tabpanel value="comisiones">
+      <div class="as-tarjeta">
+        <div class="cabecera"><h2>Comisiones por vendedor</h2><span class="as-espacio"></span>
+          <p-button label="Excel" icon="pi pi-file-excel" size="small" [outlined]="true" severity="secondary" (onClick)="exportar('XLSX')" /></div>
+        <p-table [value]="comisiones()" [loading]="cargando()" styleClass="p-datatable-sm">
+          <ng-template #header><tr><th>Vendedor</th><th class="d">Ventas</th><th class="d">Prendas</th><th class="d">Vendido</th>
+            <th class="d">Devoluciones</th><th class="d">Neto</th><th class="d">% comisión</th><th class="d">Comisión</th></tr></ng-template>
+          <ng-template #body let-c>
+            <tr [class.as-sutil]="!c.vendedorId"><td><b>{{ c.vendedor }}</b></td><td class="d">{{ c.comprobantes }}</td>
+              <td class="d">{{ c.prendas }}</td><td class="d as-monto">{{ c.ventas | soles }}</td>
+              <td class="d as-monto">{{ c.devoluciones | soles }}</td><td class="d as-monto">{{ c.neto | soles }}</td>
+              <td class="d">{{ c.vendedorId ? c.porcentaje + ' %' : '—' }}</td>
+              <td class="d as-monto"><b>{{ c.comision | soles }}</b></td></tr>
+          </ng-template>
+          <ng-template #footer>
+            @if (comisiones().length) {
+              <tr><td colspan="7"><b>Total a pagar en comisiones</b></td><td class="d as-monto"><b>{{ totalComisiones() | soles }}</b></td></tr>
+            }
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="8" class="as-vacio">Sin ventas en este periodo.</td></tr></ng-template>
+        </p-table>
+        <p class="as-ayuda">La comisión es el porcentaje de cada vendedor sobre lo vendido (con IGV) menos sus devoluciones.
+          «Sin vendedor» son las ventas en que no se indicó quién atendió. Los vendedores y su porcentaje se configuran en
+          Gestión → Vendedores.</p>
+      </div>
+    </p-tabpanel>
+
     <!-- Cajeros -->
     <p-tabpanel value="cajeros">
       <div class="as-tarjeta">
@@ -103,7 +132,7 @@
           <ng-template #header><tr><th>Cajero</th><th class="d">Ventas</th><th class="d">Prendas</th><th class="d">Vendido</th>
             <th class="d">Devoluciones</th><th class="d">Neto</th><th class="d">Ticket prom.</th><th class="d">Por mayor manual</th></tr></ng-template>
           <ng-template #body let-c>
-            <tr><td><b>{{ c.vendedor }}</b></td><td class="d">{{ c.comprobantes }}</td><td class="d">{{ c.prendas }}</td>
+            <tr><td><b>{{ c.cajero }}</b></td><td class="d">{{ c.comprobantes }}</td><td class="d">{{ c.prendas }}</td>
               <td class="d as-monto">{{ c.ventas | soles }}</td><td class="d as-monto">{{ c.notasCredito | soles }}</td>
               <td class="d as-monto"><b>{{ c.neto | soles }}</b></td><td class="d as-monto">{{ c.ticketPromedio | soles }}</td>
               <td class="d">{{ c.porMayorManual }}</td></tr>

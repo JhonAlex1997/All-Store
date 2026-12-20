@@ -160,6 +160,8 @@ export type { ValidacionSireResponseInconsistencia } from './models/validacion-s
 export type { VarianteResponse } from './models/variante-response';
 export type { VariantesRequest } from './models/variantes-request';
 export type { VarianteUpdateRequest } from './models/variante-update-request';
+export type { VendedorRequest } from './models/vendedor-request';
+export type { VendedorResponse } from './models/vendedor-response';
 export type { VentaItemRequest } from './models/venta-item-request';
 export type { VentaRequest } from './models/venta-request';
 export type { VentaResponse } from './models/venta-response';

@@ -76,7 +76,7 @@ public class ConsultaVentasService {
     public PageResponse<VentaResumenResponse> listar(FiltroVentas filtro, Pageable pageable) {
         validar(filtro);
         FiltroVentas visible = usuarioEnSesion.veTodo() || esNumero(filtro.busqueda()) ? filtro
-                : filtro.delVendedor(usuarioEnSesion.nombre());
+                : filtro.delCajero(usuarioEnSesion.nombre());
         Specification<Comprobante> spec = (root, query, cb) -> predicado(visible, root, query, cb);
         Page<Comprobante> pagina = comprobanteRepository.findAll(spec, pageable);
         if (!usuarioEnSesion.veTodo() && esNumero(filtro.busqueda())) {
@@ -177,8 +177,11 @@ public class ConsultaVentasService {
         if (f.porMayorManual() != null) {
             condiciones.add(cb.equal(c.get("porMayorManual"), f.porMayorManual()));
         }
-        if (StringUtils.hasText(f.vendedor())) {
-            condiciones.add(cb.equal(cb.lower(c.get("createdBy")), f.vendedor().trim().toLowerCase()));
+        if (StringUtils.hasText(f.cajero())) {
+            condiciones.add(cb.equal(cb.lower(c.get("createdBy")), f.cajero().trim().toLowerCase()));
+        }
+        if (f.vendedorId() != null) {
+            condiciones.add(cb.equal(c.get("vendedor").get("id"), f.vendedorId()));
         }
         if (f.clienteId() != null) {
             condiciones.add(cb.equal(c.get("cliente").get("id"), f.clienteId()));

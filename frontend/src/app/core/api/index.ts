@@ -166,6 +166,8 @@ export type { ValidacionSireResponseInconsistencia } from './models/validacion-s
 export type { VarianteResponse } from './models/variante-response';
 export type { VariantesRequest } from './models/variantes-request';
 export type { VarianteUpdateRequest } from './models/variante-update-request';
+export type { VendedorRequest } from './models/vendedor-request';
+export type { VendedorResponse } from './models/vendedor-response';
 export type { VentaItemRequest } from './models/venta-item-request';
 export type { VentaRequest } from './models/venta-request';
 export type { VentaResponse } from './models/venta-response';
@@ -174,6 +176,7 @@ export type { VentaResponseDetalle } from './models/venta-response-detalle';
 export type { VentaResponsePago } from './models/venta-response-pago';
 export type { VentaResumenResponse } from './models/venta-resumen-response';
 export { BaseService } from './base-service';
+export { VendedorControllerService } from './services/vendedor-controller.service';
 export { UsuarioControllerService } from './services/usuario-controller.service';
 export { TallaControllerService } from './services/talla-controller.service';
 export { SerieControllerService } from './services/serie-controller.service';
@@ -208,6 +211,12 @@ export { RegistroComprasControllerService } from './services/registro-compras-co
 export { LibroDiarioControllerService } from './services/libro-diario-controller.service';
 export { BitacoraControllerService } from './services/bitacora-controller.service';
 
+export type { VendedorActualizar$Params as VendedorActualizar$Params } from './fn/vendedor-controller/vendedor-actualizar';
+export { vendedorActualizar as vendedorActualizar } from './fn/vendedor-controller/vendedor-actualizar';
+export type { VendedorListar$Params as VendedorListar$Params } from './fn/vendedor-controller/vendedor-listar';
+export { vendedorListar as vendedorListar } from './fn/vendedor-controller/vendedor-listar';
+export type { VendedorCrear$Params as VendedorCrear$Params } from './fn/vendedor-controller/vendedor-crear';
+export { vendedorCrear as vendedorCrear } from './fn/vendedor-controller/vendedor-crear';
 export type { UsuarioActualizar$Params as UsuarioActualizar$Params } from './fn/usuario-controller/usuario-actualizar';
 export { usuarioActualizar as usuarioActualizar } from './fn/usuario-controller/usuario-actualizar';
 export type { UsuarioListar$Params as UsuarioListar$Params } from './fn/usuario-controller/usuario-listar';
@@ -478,8 +487,6 @@ export type { SistemaEstado$Params as SistemaEstado$Params } from './fn/sistema-
 export { sistemaEstado as sistemaEstado } from './fn/sistema-controller/sistema-estado';
 export type { SistemaErrores$Params as SistemaErrores$Params } from './fn/sistema-controller/sistema-errores';
 export { sistemaErrores as sistemaErrores } from './fn/sistema-controller/sistema-errores';
-export type { ReportePorVendedor$Params as ReportePorVendedor$Params } from './fn/reporte-controller/reporte-por-vendedor';
-export { reportePorVendedor as reportePorVendedor } from './fn/reporte-controller/reporte-por-vendedor';
 export type { ReportePorTallaColor$Params as ReportePorTallaColor$Params } from './fn/reporte-controller/reporte-por-talla-color';
 export { reportePorTallaColor as reportePorTallaColor } from './fn/reporte-controller/reporte-por-talla-color';
 export type { ReportePorProducto$Params as ReportePorProducto$Params } from './fn/reporte-controller/reporte-por-producto';
@@ -492,10 +499,14 @@ export type { ReportePorDiaSemana$Params as ReportePorDiaSemana$Params } from '.
 export { reportePorDiaSemana as reportePorDiaSemana } from './fn/reporte-controller/reporte-por-dia-semana';
 export type { ReportePorCampana$Params as ReportePorCampana$Params } from './fn/reporte-controller/reporte-por-campana';
 export { reportePorCampana as reportePorCampana } from './fn/reporte-controller/reporte-por-campana';
+export type { ReportePorCajero$Params as ReportePorCajero$Params } from './fn/reporte-controller/reporte-por-cajero';
+export { reportePorCajero as reportePorCajero } from './fn/reporte-controller/reporte-por-cajero';
 export type { ReporteSinRotacion$Params as ReporteSinRotacion$Params } from './fn/reporte-controller/reporte-sin-rotacion';
 export { reporteSinRotacion as reporteSinRotacion } from './fn/reporte-controller/reporte-sin-rotacion';
 export type { ReporteDetalle$Params as ReporteDetalle$Params } from './fn/reporte-controller/reporte-detalle';
 export { reporteDetalle as reporteDetalle } from './fn/reporte-controller/reporte-detalle';
+export type { ReporteComisiones$Params as ReporteComisiones$Params } from './fn/reporte-controller/reporte-comisiones';
+export { reporteComisiones as reporteComisiones } from './fn/reporte-controller/reporte-comisiones';
 export type { ProformaPublicaPdf$Params as ProformaPublicaPdf$Params } from './fn/proforma-publica-controller/proforma-publica-pdf';
 export { proformaPublicaPdf as proformaPublicaPdf } from './fn/proforma-publica-controller/proforma-publica-pdf';
 export type { MarcaMarca$Params as MarcaMarca$Params } from './fn/marca-controller/marca-marca';

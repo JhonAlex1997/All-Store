@@ -257,3 +257,6 @@ kbd {
   as-proforma-acciones { align-self: stretch; align-items: center; }
 }
 .ver-proformas { margin-right: auto; align-self: center; font-size: 13px; }
+
+// Vendedor que atendió: debajo del cliente.
+:host ::ng-deep .vendedor { margin-top: .5rem; }

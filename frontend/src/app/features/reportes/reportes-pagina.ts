@@ -13,18 +13,19 @@ import { SolesPipe } from '../../shared/formato/soles.pipe';
 import { GraficoColumnas, PuntoColumna } from '../../shared/graficos/grafico-columnas';
 import { descargar } from '../../shared/impresion/descargar';
 import {
-  completarDias, fechaLima, FiltroReporte, NombreReporte, ReportesService, SinRotacionFila, VentaCampanaFila,
-  VentaDiaFila, VentaDiaSemanaFila, VentaHoraFila, VentaProductoFila, VentaTallaColorFila, VentaVendedorFila,
+  ComisionVendedorFila, completarDias, fechaLima, FiltroReporte, NombreReporte, ReportesService, SinRotacionFila,
+  VentaCajeroFila, VentaCampanaFila, VentaDiaFila, VentaDiaSemanaFila, VentaHoraFila, VentaProductoFila, VentaTallaColorFila,
 } from '../../shared/reportes/reportes.service';
 
-type Pestana = 'resumen' | 'productos' | 'tallas' | 'cajeros' | 'horas' | 'campanas' | 'rotacion' | 'detalle';
+type Pestana = 'resumen' | 'productos' | 'tallas' | 'comisiones' | 'cajeros' | 'horas' | 'campanas' | 'rotacion' | 'detalle';
 
 /** Qué reportes usa cada pestaña (el primero es el que se descarga en Excel/CSV). */
 const REPORTES: Record<Pestana, NombreReporte[]> = {
   resumen: ['ventas-por-dia'],
   productos: ['ventas-por-producto'],
   tallas: ['ventas-por-talla-color'],
-  cajeros: ['ventas-por-vendedor'],
+  comisiones: ['comisiones-por-vendedor'],
+  cajeros: ['ventas-por-cajero'],
   horas: ['ventas-por-hora', 'ventas-por-dia-semana'],
   campanas: ['ventas-por-campana'],
   rotacion: ['sin-rotacion'],
@@ -72,7 +73,9 @@ export class ReportesPagina implements OnInit {
   private readonly periodo = signal({ desde: fechaLima(-6), hasta: fechaLima() });
   protected readonly productos = computed(() => (this.datos()['ventas-por-producto'] ?? []) as VentaProductoFila[]);
   protected readonly tallas = computed(() => (this.datos()['ventas-por-talla-color'] ?? []) as VentaTallaColorFila[]);
-  protected readonly cajeros = computed(() => (this.datos()['ventas-por-vendedor'] ?? []) as VentaVendedorFila[]);
+  protected readonly cajeros = computed(() => (this.datos()['ventas-por-cajero'] ?? []) as VentaCajeroFila[]);
+  protected readonly comisiones = computed(() => (this.datos()['comisiones-por-vendedor'] ?? []) as ComisionVendedorFila[]);
+  protected readonly totalComisiones = computed(() => this.comisiones().reduce((s, f) => s + Number(f.comision ?? 0), 0));
   protected readonly horas = computed(() => (this.datos()['ventas-por-hora'] ?? []) as VentaHoraFila[]);
   protected readonly diasSemana = computed(() => (this.datos()['ventas-por-dia-semana'] ?? []) as VentaDiaSemanaFila[]);
   protected readonly campanas = computed(() => (this.datos()['ventas-por-campana'] ?? []) as VentaCampanaFila[]);

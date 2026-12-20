@@ -85,7 +85,7 @@ class ComprobantePdfTest {
     void laProformaLlevaSuVigenciaYNoPagosNiQr() throws Exception {
         DatosImpresion b = boleta(null);
         DatosImpresion proforma = new DatosImpresion("PROFORMA / COTIZACIÓN", "PR01-00000012", null, b.emisor(),
-                b.establecimiento(), b.direccionEstablecimiento(), b.fechaEmision(), "cajero", b.cliente(), null,
+                b.establecimiento(), b.direccionEstablecimiento(), b.fechaEmision(), "cajero", null, b.cliente(), null,
                 b.lineas(), b.opGravadas(), b.opExoneradas(), b.opInafectas(), b.totalDescuento(), b.totalIgv(), b.total(),
                 b.montoEnLetras(), java.util.List.of(), null, null,
                 "Documento informativo: no es un comprobante de pago.", null, java.time.LocalDate.of(2026, 10, 17), 80, null);
@@ -102,7 +102,7 @@ class ComprobantePdfTest {
     void ticketDe58mmConMensajeAlPieYElDetalleDeCadaPrenda() throws Exception {
         DatosImpresion b = boleta(null);
         DatosImpresion angosto = new DatosImpresion(b.titulo(), b.numero(), null, b.emisor(), b.establecimiento(),
-                b.direccionEstablecimiento(), b.fechaEmision(), b.cajero(), b.cliente(), null, b.lineas(), b.opGravadas(),
+                b.direccionEstablecimiento(), b.fechaEmision(), b.cajero(), null, b.cliente(), null, b.lineas(), b.opGravadas(),
                 b.opExoneradas(), b.opInafectas(), b.totalDescuento(), b.totalIgv(), b.total(), b.montoEnLetras(), b.pagos(), b.codigoQr(), b.hash(), b.leyenda(), null, null, 58,
                 "Cambios dentro de 7 días con este ticket");
 
@@ -119,7 +119,7 @@ class ComprobantePdfTest {
     void cadaPagoMuestraSuMetodoYEnEfectivoLoRecibidoYElVuelto() throws Exception {
         DatosImpresion b = boleta(null);
         DatosImpresion mixto = new DatosImpresion(b.titulo(), b.numero(), null, b.emisor(), b.establecimiento(),
-                b.direccionEstablecimiento(), b.fechaEmision(), b.cajero(), b.cliente(), null, b.lineas(), b.opGravadas(),
+                b.direccionEstablecimiento(), b.fechaEmision(), b.cajero(), null, b.cliente(), null, b.lineas(), b.opGravadas(),
                 b.opExoneradas(), b.opInafectas(), b.totalDescuento(), b.totalIgv(), b.total(), b.montoEnLetras(),
                 List.of(new DatosImpresion.Pago("Efectivo", new BigDecimal("100.00"), null, new BigDecimal("150.00"),
                                 new BigDecimal("50.00")),
@@ -147,7 +147,7 @@ class ComprobantePdfTest {
                 new DatosImpresion.Emisor("20000000001", "EMPRESA DEMO S.A.C.", "AllStore Jeans", "Jr. Gamarra 100",
                         "014567890", null, logo),
                 "Tienda principal", "Jr. Gamarra 100",
-                OffsetDateTime.of(2026, 10, 10, 15, 30, 0, 0, ZoneOffset.ofHours(-5)), "cajero",
+                OffsetDateTime.of(2026, 10, 10, 15, 30, 0, 0, ZoneOffset.ofHours(-5)), "cajero", null,
                 new DatosImpresion.Cliente("DNI", "45678912", "Juan Pérez Rojas", null),
                 null,
                 List.of(new DatosImpresion.Linea(2, "UND", "MOM01-AZU-28", "Jean Mom Fit Clásico - Azul talla 28",

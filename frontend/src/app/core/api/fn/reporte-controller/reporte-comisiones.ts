@@ -8,16 +8,16 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 
-export interface ReportePorVendedor$Params {
+export interface ReporteComisiones$Params {
   desde?: string;
   hasta?: string;
   establecimientoId?: number;
   formato?: 'JSON' | 'XLSX' | 'CSV';
 }
 
-export function reportePorVendedor(http: HttpClient, rootUrl: string, params?: ReportePorVendedor$Params, context?: HttpContext): Observable<StrictHttpResponse<{
+export function reporteComisiones(http: HttpClient, rootUrl: string, params?: ReporteComisiones$Params, context?: HttpContext): Observable<StrictHttpResponse<{
 }>> {
-  const rb = new RequestBuilder(rootUrl, reportePorVendedor.PATH, 'get');
+  const rb = new RequestBuilder(rootUrl, reporteComisiones.PATH, 'get');
   if (params) {
     rb.query('desde', params.desde, {});
     rb.query('hasta', params.hasta, {});
@@ -36,4 +36,4 @@ export function reportePorVendedor(http: HttpClient, rootUrl: string, params?: R
   );
 }
 
-reportePorVendedor.PATH = '/api/reportes/ventas-por-vendedor';
+reporteComisiones.PATH = '/api/reportes/comisiones-por-vendedor';

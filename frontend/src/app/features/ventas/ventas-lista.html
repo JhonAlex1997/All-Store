@@ -55,7 +55,7 @@
         <th style="width: 150px">Número</th>
         <th>Cliente</th>
         <th>Pago</th>
-        <th>Cajero</th>
+        <th>Cajero / vendedor</th>
         <th class="derecha" style="width: 110px">Total</th>
         <th style="width: 210px">Estado</th>
       </tr>
@@ -66,7 +66,7 @@
         <td><b class="as-codigo">{{ v.numero }}</b><br /><small class="as-sutil">{{ etiquetaTipo(v.tipoComprobante) }}</small></td>
         <td>{{ v.clienteNombre }}@if (v.clienteDocumento) { <br /><small class="as-sutil">{{ v.clienteDocumento }}</small> }</td>
         <td>{{ metodos(v) }}@if (v.porMayor) { <br /><small class="mayor">por mayor</small> }</td>
-        <td class="as-sutil">{{ v.vendedor }}</td>
+        <td class="as-sutil">{{ v.cajero }}@if (v.vendedor) { <br /><small>Vend. {{ v.vendedor }}</small> }</td>
         <td class="derecha as-monto" [class.negativo]="v.tipoComprobante === 'NOTA_CREDITO'">
           {{ v.tipoComprobante === 'NOTA_CREDITO' ? '−' : '' }}{{ v.total | soles }}</td>
         <td class="estados">

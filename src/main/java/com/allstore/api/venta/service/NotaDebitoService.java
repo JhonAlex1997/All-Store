@@ -71,6 +71,7 @@ public class NotaDebitoService {
         nota.setCajaSesion(caja);
         nota.copiarClienteDe(origen);
         nota.setComprobanteOrigen(origen);
+        nota.setVendedor(origen.getVendedor());
         nota.setMotivoNotaDebito(request.motivo());
         nota.setSustento(request.sustento().trim());
         request.conceptos().forEach(c -> nota.agregarDetalle(linea(c)));

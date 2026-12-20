@@ -147,6 +147,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/ventas/**").hasAnyRole(ADMIN, CAJERO)
                         // Proformas: las hace y las cobra la caja; también el administrador
                         .requestMatchers("/api/proformas/**").hasAnyRole(ADMIN, CAJERO)
+                        // Vendedores: la caja los lista para elegir quién atendió; solo el administrador los gestiona
+                        .requestMatchers(HttpMethod.GET, "/api/vendedores").hasAnyRole(ADMIN, CAJERO)
+                        .requestMatchers("/api/vendedores/**").hasRole(ADMIN)
 
                         // Caja: cada cajero abre, mueve y cierra la suya; el historial solo administrador
                         .requestMatchers(HttpMethod.GET, "/api/caja/sesiones/**").hasRole(ADMIN)
@@ -171,7 +174,7 @@ public class SecurityConfig {
                         // Bitácora de acciones sensibles (quién anuló, cambió precios, desbloqueó...): solo administrador
                         .requestMatchers("/api/bitacora/**").hasRole(ADMIN)
 
-                        // Reportes y exportaciones (ventas por producto, vendedor, hora; detalle para análisis): solo administrador
+                        // Reportes y exportaciones (ventas por producto, cajero, hora; detalle para análisis): solo administrador
                         .requestMatchers("/api/reportes/**").hasRole(ADMIN)
 
                         // Todo lo demás, cerrado

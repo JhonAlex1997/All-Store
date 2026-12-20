@@ -41,6 +41,7 @@ export const MENU: GrupoMenu[] = [
     titulo: 'Gestión',
     opciones: [
       { etiqueta: 'Campañas', icono: 'pi pi-percentage', ruta: 'campanas', roles: ['ADMIN'] },
+      { etiqueta: 'Vendedores', icono: 'pi pi-id-card', ruta: 'vendedores', roles: ['ADMIN'] },
       { etiqueta: 'Reportes', icono: 'pi pi-chart-bar', ruta: 'reportes', roles: ['ADMIN'] },
       { etiqueta: 'Contabilidad', icono: 'pi pi-book', ruta: 'contabilidad', roles: ['ADMIN'] },
       { etiqueta: 'SUNAT', icono: 'pi pi-send', ruta: 'sunat', roles: ['ADMIN'] },

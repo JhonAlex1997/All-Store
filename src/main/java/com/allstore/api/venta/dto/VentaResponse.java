@@ -30,7 +30,7 @@ import java.util.List;
  * @param motivoNotaDebito  solo notas de débito: motivo del Catálogo 10
  * @param porMayor          se cobró a precio por mayor
  * @param porMayorManual    el precio por mayor lo dio el cajero sin llegar al mínimo de prendas
- * @param vendedor          usuario que registró el comprobante
+ * @param cajero          usuario que registró el comprobante
  * @param whatsappEntrega   celular al que se envía por WhatsApp (elegido al emitir)
  * @param correoEntrega     correo al que se envía (elegido al emitir; si no, el del cliente)
  * @param sunat             estado ante SUNAT, hash y QR (null en notas de venta, que no se envían)
@@ -56,6 +56,8 @@ public record VentaResponse(
         BigDecimal vuelto,
         boolean porMayor,
         boolean porMayorManual,
+        String cajero,
+        Long vendedorId,
         String vendedor,
         String comprobanteOrigen,
         String convertidoEn,
@@ -131,6 +133,8 @@ public record VentaResponse(
                 c.isPorMayor(),
                 c.isPorMayorManual(),
                 c.getCreatedBy(),
+                c.getVendedor() == null ? null : c.getVendedor().getId(),
+                c.getVendedor() == null ? null : c.getVendedor().getNombre(),
                 c.getComprobanteOrigen() == null ? null : c.getComprobanteOrigen().getNumeroImpreso(),
                 convertidoEn,
                 c.getReemplazaA() == null ? null : c.getReemplazaA().getNumeroImpreso(),

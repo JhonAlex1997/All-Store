@@ -102,7 +102,7 @@ class WhatsappIntegrationTest extends TiendaDePrueba {
         when(servicioEnvio.enviar(anyString(), any())).thenReturn(
                 new ServicioEnvioSunat.Respuesta(true, "0", "Aceptada", List.of(), new byte[]{1}));
         VentaResponse venta = ventaService.crear(new VentaRequest(TipoComprobante.BOLETA, serieBoleta, null, null,
-                List.of(item(jeanB, 1, null)), List.of(efectivo("89.90", null)), null, "912 345 678", "comprador@correo.pe"));
+                List.of(item(jeanB, 1, null)), List.of(efectivo("89.90", null)), null, "912 345 678", "comprador@correo.pe", null));
 
         assertThat(venta.whatsappEntrega()).isEqualTo("51912345678");
         assertThat(whatsappRepository.findByComprobanteIdOrderByIdDesc(venta.id())).as("aún no la acepta SUNAT").isEmpty();
@@ -123,13 +123,13 @@ class WhatsappIntegrationTest extends TiendaDePrueba {
     void laNotaDeVentaNoEsperaASunatYSinLaApiQuedaElEnlaceAlNumeroElegido() {
         when(servicioWhatsapp.configurado()).thenReturn(true);
         VentaResponse nota = ventaService.crear(new VentaRequest(TipoComprobante.NOTA_VENTA, serieNotaVenta, null, null,
-                List.of(item(jeanB, 1, null)), List.of(efectivo("89.90", null)), null, "912345678", null));
+                List.of(item(jeanB, 1, null)), List.of(efectivo("89.90", null)), null, "912345678", null, null));
         assertThat(whatsappRepository.findByComprobanteIdOrderByIdDesc(nota.id())).singleElement()
                 .satisfies(w -> assertThat(w.getEstado()).isEqualTo(EnvioWhatsapp.Estado.PENDIENTE));
 
         when(servicioWhatsapp.configurado()).thenReturn(false);
         VentaResponse otra = ventaService.crear(new VentaRequest(TipoComprobante.NOTA_VENTA, serieNotaVenta, null, null,
-                List.of(item(jeanB, 1, null)), List.of(efectivo("89.90", null)), null, "912345678", null));
+                List.of(item(jeanB, 1, null)), List.of(efectivo("89.90", null)), null, "912345678", null, null));
         assertThat(whatsappRepository.findByComprobanteIdOrderByIdDesc(otra.id())).isEmpty();
         assertThat(entregaService.entrega(otra.id()).whatsapp()).startsWith("https://wa.me/51912345678?text=");
     }
@@ -137,7 +137,7 @@ class WhatsappIntegrationTest extends TiendaDePrueba {
     @Test
     void unCelularInvalidoAlEmitirSeRechazaAntesDeVender() {
         assertThatThrownBy(() -> ventaService.crear(new VentaRequest(TipoComprobante.BOLETA, serieBoleta, null, null,
-                List.of(item(jeanB, 1, null)), List.of(efectivo("89.90", null)), null, "123", null)))
+                List.of(item(jeanB, 1, null)), List.of(efectivo("89.90", null)), null, "123", null, null)))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("no es válido");
     }
 

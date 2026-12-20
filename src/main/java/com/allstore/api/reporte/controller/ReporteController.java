@@ -56,13 +56,22 @@ public class ReporteController {
         return responder(reporteService.porTallaColor(periodo(desde, hasta, establecimientoId)), formato);
     }
 
-    /** Ventas, devoluciones, ticket promedio, descuentos y por mayor manual de cada vendedor. */
-    @GetMapping("/ventas-por-vendedor")
-    public ResponseEntity<?> porVendedor(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+    /** Ventas, devoluciones, ticket promedio, descuentos y por mayor manual de cada cajero. */
+    @GetMapping("/ventas-por-cajero")
+    public ResponseEntity<?> porCajero(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
                                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
                                          @RequestParam(required = false) Long establecimientoId,
                                          @RequestParam(defaultValue = "JSON") Formato formato) {
-        return responder(reporteService.porVendedor(periodo(desde, hasta, establecimientoId)), formato);
+        return responder(reporteService.porCajero(periodo(desde, hasta, establecimientoId)), formato);
+    }
+
+    /** Ventas, devoluciones y comisión de cada vendedor (quien atendió al cliente). */
+    @GetMapping("/comisiones-por-vendedor")
+    public ResponseEntity<?> comisiones(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+                                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+                                        @RequestParam(required = false) Long establecimientoId,
+                                        @RequestParam(defaultValue = "JSON") Formato formato) {
+        return responder(reporteService.comisiones(periodo(desde, hasta, establecimientoId)), formato);
     }
 
     /** Cuántas ventas hay en cada hora del día (hora de Lima). */
@@ -101,7 +110,7 @@ public class ReporteController {
     }
 
     /**
-     * Todas las líneas de todos los comprobantes del periodo, con cliente, vendedor, prenda,
+     * Todas las líneas de todos los comprobantes del periodo, con cliente, cajero, prenda,
      * importes y pagos: el conjunto de datos para analizar (CSV por defecto; también XLSX).
      */
     @GetMapping("/detalle-ventas")

@@ -18,7 +18,8 @@ export interface VentaListar$Params {
   metodoPago?: Array<'EFECTIVO' | 'TARJETA_DEBITO' | 'TARJETA_CREDITO' | 'YAPE' | 'PLIN' | 'TRANSFERENCIA'>;
   porMayor?: boolean;
   porMayorManual?: boolean;
-  vendedor?: string;
+  cajero?: string;
+  vendedorId?: number;
   clienteId?: number;
   cajaSesionId?: number;
   estadoSunat?: Array<'PENDIENTE' | 'EN_PROCESO' | 'ACEPTADO' | 'OBSERVADO' | 'RECHAZADO' | 'ERROR'>;
@@ -53,7 +54,8 @@ export function ventaListar(http: HttpClient, rootUrl: string, params?: VentaLis
     rb.query('metodoPago', params.metodoPago, {});
     rb.query('porMayor', params.porMayor, {});
     rb.query('porMayorManual', params.porMayorManual, {});
-    rb.query('vendedor', params.vendedor, {});
+    rb.query('cajero', params.cajero, {});
+    rb.query('vendedorId', params.vendedorId, {});
     rb.query('clienteId', params.clienteId, {});
     rb.query('cajaSesionId', params.cajaSesionId, {});
     rb.query('estadoSunat', params.estadoSunat, {});

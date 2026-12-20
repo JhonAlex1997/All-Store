@@ -3,7 +3,7 @@
     <p-button icon="pi pi-arrow-left" [text]="true" severity="secondary" routerLink="/ventas" ariaLabel="Volver a ventas" />
     <div>
       <h1>{{ etiquetaTipo(v.tipoComprobante) }} <span class="as-codigo">{{ v.numero }}</span></h1>
-      <div class="as-sub">{{ v.fechaEmision | fechaLima: 'fecha-hora' }} · {{ v.establecimiento }} · Cajero: {{ v.vendedor }}</div>
+      <div class="as-sub">{{ v.fechaEmision | fechaLima: 'fecha-hora' }} · {{ v.establecimiento }} · Cajero: {{ v.cajero }}@if (v.vendedor) { · Vendedor: {{ v.vendedor }} }</div>
     </div>
     <span style="flex:1"></span>
     @if (estadoVenta(); as e) { <p-tag [value]="e.etiqueta" [severity]="e.severidad" /> }

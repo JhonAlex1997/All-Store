@@ -128,6 +128,7 @@ export class CobroDialogo {
         porMayor: this.store.porMayorManual() || undefined,
         whatsapp: this.whatsapp.trim() || undefined,
         correo: this.correo.trim() || undefined,
+        vendedorId: this.store.vendedorId() ?? undefined,
       };
       // Una proforma se cobra por su propio endpoint: el servidor usa sus precios cotizados y la marca vendida.
       const proforma = this.store.proforma();

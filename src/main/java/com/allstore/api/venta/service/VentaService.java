@@ -1,5 +1,6 @@
 package com.allstore.api.venta.service;
 
+import com.allstore.api.vendedor.service.VendedorService;
 import com.allstore.api.bitacora.entity.AccionBitacora;
 import com.allstore.api.bitacora.service.Bitacora;
 import com.allstore.api.caja.entity.CajaSesion;
@@ -72,6 +73,7 @@ public class VentaService {
     private final ApplicationEventPublisher eventos;
     private final Bitacora bitacora;
     private final CampanaService campanaService;
+    private final VendedorService vendedorService;
 
     // ---------- Emitir ----------
 
@@ -143,6 +145,9 @@ public class VentaService {
         comprobante.setEstablecimiento(serie.getEstablecimiento());
         comprobante.setCajaSesion(caja);
         comprobante.asignarCliente(cliente);
+        if (request.vendedorId() != null) {
+            comprobante.setVendedor(vendedorService.paraVenta(request.vendedorId()));
+        }
         comprobante.setObservacion(limpiar(request.observacion()));
         if (StringUtils.hasText(request.whatsapp())) {
             comprobante.setWhatsappEntrega(Celular.paraWhatsapp(request.whatsapp()));
@@ -246,6 +251,7 @@ public class VentaService {
         nuevo.setWhatsappEntrega(nota.getWhatsappEntrega());
         nuevo.setCorreoEntrega(nota.getCorreoEntrega());
         nuevo.setComprobanteOrigen(nota);
+        nuevo.setVendedor(nota.getVendedor());
         nuevo.setPorMayor(nota.isPorMayor());
         nuevo.setPorMayorManual(nota.isPorMayorManual());
         nota.getDetalles().forEach(d -> nuevo.agregarDetalle(d.copiar()));
@@ -335,6 +341,7 @@ public class VentaService {
         nuevo.setSerieRef(serie);
         nuevo.setEstablecimiento(rechazado.getEstablecimiento());
         nuevo.setComprobanteOrigen(rechazado.getComprobanteOrigen());
+        nuevo.setVendedor(rechazado.getVendedor());
         nuevo.setReemplazaA(rechazado);
         nuevo.setObservacion(rechazado.getObservacion());
         nuevo.setWhatsappEntrega(rechazado.getWhatsappEntrega());

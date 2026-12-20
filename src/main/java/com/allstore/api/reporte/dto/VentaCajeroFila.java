@@ -12,8 +12,8 @@ import java.math.BigDecimal;
  * @param ticketPromedio ventas / comprobantes
  * @param porMayorManual ventas en que dio precio por mayor sin el mínimo de prendas
  */
-public record VentaVendedorFila(
-        String vendedor,
+public record VentaCajeroFila(
+        String cajero,
         long comprobantes,
         long prendas,
         BigDecimal ventas,

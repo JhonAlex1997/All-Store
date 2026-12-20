@@ -23,6 +23,7 @@ const MODULOS: Partial<Record<string, Route['loadChildren']>> = {
   sunat: () => import('./features/sunat/sunat.routes').then((m) => m.routes),
   guias: () => import('./features/guias/guias.routes').then((m) => m.routes),
   proformas: () => import('./features/proformas/proformas.routes').then((m) => m.routes),
+  vendedores: () => import('./features/vendedores/vendedores.routes').then((m) => m.routes),
   compras: () => import('./features/compras/compras.routes').then((m) => m.routes),
   insumos: () => import('./features/insumos/insumos.routes').then((m) => m.routes),
   produccion: () => import('./features/produccion/produccion.routes').then((m) => m.routes),
