@@ -5,7 +5,7 @@ import { CajaResponse } from '../../core/api/models/caja-response';
 import { ClienteResponse } from '../../core/api/models/cliente-response';
 import { ProductoCajaResponse } from '../../core/api/models/producto-caja-response';
 import { ProformaResponse } from '../../core/api/models/proforma-response';
-import { ProformaResponseLinea } from '../../core/api/models/proforma-response-linea';
+import { SeparacionResponse } from '../../core/api/models/separacion-response';
 import { SerieResponse } from '../../core/api/models/serie-response';
 import { ProductoCajaResponseVariante as Variante } from '../../core/api/models/producto-caja-response-variante';
 import { CajaControllerService } from '../../core/api/services/caja-controller.service';
@@ -36,11 +36,22 @@ export interface ProformaEnCaja {
   modo: 'cobrar' | 'editar';
 }
 
+/** Separación que se está entregando: sus prendas y precios, con el adelanto ya pagado. */
+export interface SeparacionEnCaja {
+  id: number;
+  numero: string;
+  total: number;
+  adelanto: number;
+  saldo: number;
+  vence: string;
+}
+
 interface CarritoGuardado {
   lineas: LineaCarrito[];
   porMayorManual: boolean;
   tipo: TipoVenta;
   proforma?: ProformaEnCaja | null;
+  separacion?: SeparacionEnCaja | null;
   cliente?: ClienteResponse | null;
   vendedorId?: number | null;
 }
@@ -77,15 +88,19 @@ export class CajaStore {
   /** null = "Clientes varios". Se recupera con la venta a medias: una proforma se cobra a su cliente. */
   readonly cliente = signal<ClienteResponse | null>(this.guardado?.lineas?.length ? this.guardado.cliente ?? null : null);
   readonly proforma = signal<ProformaEnCaja | null>(this.guardado?.lineas?.length ? this.guardado.proforma ?? null : null);
-  /** Cobrando una proforma: sus prendas y precios no se cambian en la caja. */
-  readonly carritoFijo = computed(() => this.proforma()?.modo === 'cobrar');
+  readonly separacion = signal<SeparacionEnCaja | null>(this.guardado?.lineas?.length ? this.guardado.separacion ?? null : null);
+  /** Cobrando una proforma o entregando una separación: sus prendas y precios no se cambian en la caja. */
+  readonly carritoFijo = computed(() => this.proforma()?.modo === 'cobrar' || !!this.separacion());
 
   readonly totales = computed(() => {
     const t = calcular(this.lineas(), this.minimoPorMayor(), this.porMayorManual());
     // Se cobra el total cotizado (el servidor usa las líneas de la proforma, no las de la pantalla).
     const p = this.proforma();
-    return p?.modo === 'cobrar' ? { ...t, total: p.total } : t;
+    const s = this.separacion();
+    return p?.modo === 'cobrar' ? { ...t, total: p.total } : s ? { ...t, total: s.total } : t;
   });
+  /** Lo que se cobra ahora: el total, o el saldo si se entrega una separación (el adelanto ya se pagó). */
+  readonly porCobrar = computed(() => this.separacion()?.saldo ?? this.totales().total);
   readonly vacio = computed(() => this.lineas().length === 0);
 
   /** Serie activa del local para el tipo elegido (la primera, si hay varias). */
@@ -111,6 +126,7 @@ export class CajaStore {
     effect(() => {
       const datos: CarritoGuardado = {
         lineas: this.lineas(), porMayorManual: this.porMayorManual(), tipo: this.tipo(), proforma: this.proforma(),
+        separacion: this.separacion(),
         cliente: this.cliente(),
         vendedorId: this.vendedorId(),
       };
@@ -212,19 +228,39 @@ export class CajaStore {
    * @param cliente el de la proforma (null = "Clientes varios")
    */
   cargarProforma(p: ProformaResponse, modo: 'cobrar' | 'editar', cliente: ClienteResponse | null): void {
-    this.lineas.set((p.lineas ?? []).map((l) => lineaDeProforma(l)));
+    this.lineas.set((p.lineas ?? []).map((l) => lineaCotizada(l, l.stock ?? 0)));
     this.porMayorManual.set(!!p.porMayor);
     this.cliente.set(cliente);
     this.tipo.set(cliente?.tipoDocumento === 'RUC' ? 'FACTURA' : 'BOLETA');
+    this.separacion.set(null);
     this.proforma.set({
       id: p.id!, numero: p.numero ?? '', version: p.version ?? 0, vigenteHasta: p.vigenteHasta ?? '',
       total: p.total ?? 0, modo,
     });
   }
 
+  /**
+   * Carga una separación para entregarla: sus prendas (ya apartadas) y precios, su cliente y su vendedor.
+   * Se cobra solo el saldo; el adelanto lo aplica el servidor.
+   */
+  cargarSeparacion(s: SeparacionResponse, cliente: ClienteResponse | null): void {
+    // Las prendas ya salieron del stock al separar: no se exige stock disponible.
+    this.lineas.set((s.lineas ?? []).map((l) => lineaCotizada(l, l.cantidad ?? 0)));
+    this.porMayorManual.set(!!s.porMayor);
+    this.cliente.set(cliente);
+    this.tipo.set(cliente?.tipoDocumento === 'RUC' ? 'FACTURA' : 'BOLETA');
+    this.vendedorId.set(s.vendedorId ?? null);
+    this.proforma.set(null);
+    this.separacion.set({
+      id: s.id!, numero: s.numero ?? '', total: s.total ?? 0, adelanto: s.adelanto ?? 0, saldo: s.saldo ?? 0,
+      vence: s.vence ?? '',
+    });
+  }
+
   /** Deja la caja lista para la siguiente venta. */
   nuevaVenta(): void {
     this.proforma.set(null);
+    this.separacion.set(null);
     this.vendedorId.set(null);
     this.lineas.set([]);
     this.porMayorManual.set(false);
@@ -233,11 +269,17 @@ export class CajaStore {
   }
 }
 
+/** Lo común de una línea de proforma o de separación. */
+interface LineaConPrecioFijo {
+  varianteId?: number; productoId?: number; modelo?: string; codigoModelo?: string; sku?: string; talla?: string;
+  color?: string; precioUnitario?: number; cantidad?: number; descuento?: number; campana?: string; total?: number;
+}
+
 /**
- * Línea del carrito con el precio cotizado: normal y por mayor iguales al precio de la proforma, y el
- * descuento (de campaña) como precio de campaña por unidad, para que el carrito muestre lo cotizado.
+ * Línea del carrito con el precio cotizado o separado: normal y por mayor iguales a ese precio, y el
+ * descuento (de campaña) como precio de campaña por unidad, para que el carrito muestre lo mismo.
  */
-function lineaDeProforma(l: ProformaResponseLinea): LineaCarrito {
+function lineaCotizada(l: LineaConPrecioFijo, stock: number): LineaCarrito {
   const precio = l.precioUnitario ?? 0;
   const cantidad = l.cantidad ?? 1;
   const conDescuento = (l.descuento ?? 0) > 0;
@@ -253,7 +295,7 @@ function lineaDeProforma(l: ProformaResponseLinea): LineaCarrito {
     precioPorMayor: precio,
     precioCampana: conDescuento ? Math.round(((l.total ?? 0) / cantidad) * 100) / 100 : null,
     campana: conDescuento ? (l.campana ?? 'Descuento') : null,
-    stock: l.stock ?? 0,
+    stock,
     cantidad,
   };
 }

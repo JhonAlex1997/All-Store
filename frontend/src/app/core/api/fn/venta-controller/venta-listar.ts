@@ -15,7 +15,7 @@ export interface VentaListar$Params {
   establecimientoId?: number;
   desde?: string;
   hasta?: string;
-  metodoPago?: Array<'EFECTIVO' | 'TARJETA_DEBITO' | 'TARJETA_CREDITO' | 'YAPE' | 'PLIN' | 'TRANSFERENCIA'>;
+  metodoPago?: Array<'EFECTIVO' | 'TARJETA_DEBITO' | 'TARJETA_CREDITO' | 'YAPE' | 'PLIN' | 'TRANSFERENCIA' | 'ADELANTO'>;
   porMayor?: boolean;
   porMayorManual?: boolean;
   cajero?: string;

@@ -6,6 +6,7 @@ export type EstadoVenta = NonNullable<VentaResponse['estado']>;
 export type EstadoSunat = 'PENDIENTE' | 'EN_PROCESO' | 'ACEPTADO' | 'OBSERVADO' | 'RECHAZADO' | 'ERROR';
 type Severidad = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
 
+/** Los medios que elige la caja (sin ADELANTO, que solo aplica el sistema). */
 export const METODOS_PAGO: { valor: MetodoPago; etiqueta: string; icono: string }[] = [
   { valor: 'EFECTIVO', etiqueta: 'Efectivo', icono: 'pi pi-money-bill' },
   { valor: 'YAPE', etiqueta: 'Yape', icono: 'pi pi-mobile' },
@@ -16,6 +17,8 @@ export const METODOS_PAGO: { valor: MetodoPago; etiqueta: string; icono: string 
 ];
 
 export function etiquetaMetodo(metodo: string): string {
+  // ADELANTO no se elige al cobrar: lo pone el sistema al entregar una separación.
+  if (metodo === 'ADELANTO') return 'Adelanto (separación)';
   return METODOS_PAGO.find((m) => m.valor === metodo)?.etiqueta ?? metodo;
 }
 

@@ -4,7 +4,7 @@
 import { ItemDevolucionRequest } from '../models/item-devolucion-request';
 export interface NotaCreditoRequest {
   items?: Array<ItemDevolucionRequest>;
-  metodoReembolso: 'EFECTIVO' | 'TARJETA_DEBITO' | 'TARJETA_CREDITO' | 'YAPE' | 'PLIN' | 'TRANSFERENCIA';
+  metodoReembolso: 'EFECTIVO' | 'TARJETA_DEBITO' | 'TARJETA_CREDITO' | 'YAPE' | 'PLIN' | 'TRANSFERENCIA' | 'ADELANTO';
   motivo: 'ANULACION_OPERACION' | 'ANULACION_ERROR_RUC' | 'DEVOLUCION_TOTAL' | 'DEVOLUCION_POR_ITEM';
   referenciaReembolso?: string;
   serieId: number;

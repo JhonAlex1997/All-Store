@@ -260,3 +260,6 @@ kbd {
 
 // Vendedor que atendió: debajo del cliente.
 :host ::ng-deep .vendedor { margin-top: .5rem; }
+
+.proforma-cargada.separacion { background: #eef8f1; border-color: #bfe3cb; color: #14532d; }
+.proforma-guardada .recibo { display: flex; gap: .5rem; justify-content: center; }

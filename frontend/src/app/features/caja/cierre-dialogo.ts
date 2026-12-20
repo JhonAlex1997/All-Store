@@ -40,6 +40,10 @@ export class CierreDialogo {
   protected readonly resumen = computed(() => this.store.sesion()?.resumen ?? null);
   protected readonly porMetodo = computed(() =>
     Object.entries(this.resumen()?.ventasPorMetodo ?? {}).map(([metodo, monto]) => ({ metodo: etiquetaMetodo(metodo), monto })));
+  /** Abonos menos devoluciones de adelantos recibidos en esta caja (el efectivo ya está en el esperado). */
+  protected readonly adelantos = computed(() =>
+    Object.entries(this.resumen()?.adelantosPorMetodo ?? {}).filter(([, monto]) => !!monto)
+      .map(([metodo, monto]) => ({ metodo: etiquetaMetodo(metodo), monto })));
   protected readonly esperado = computed(() => this.resumen()?.efectivoEsperado ?? 0);
   protected readonly diferencia = computed(() => {
     const c = this.contadoActual();

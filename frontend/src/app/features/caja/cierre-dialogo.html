@@ -21,6 +21,12 @@
         @for (m of porMetodo(); track m.metodo) {
           <div class="fila sub"><span>{{ m.metodo }}</span><span>{{ m.monto | soles }}</span></div>
         }
+        @if (r.totalAdelantos) {
+          <div class="fila"><span>Adelantos de separaciones</span><span>{{ r.totalAdelantos | soles }}</span></div>
+          @for (m of adelantos(); track m.metodo) {
+            <div class="fila sub"><span>{{ m.metodo }}</span><span>{{ m.monto | soles }}</span></div>
+          }
+        }
         @if (r.totalIngresos) { <div class="fila"><span>Ingresos de efectivo</span><span>+ {{ r.totalIngresos | soles }}</span></div> }
         @if (r.totalEgresos) { <div class="fila"><span>Egresos de efectivo</span><span>− {{ r.totalEgresos | soles }}</span></div> }
         @if (r.totalNotasCredito) { <div class="fila"><span>Devoluciones ({{ r.cantidadNotasCredito }})</span><span>− {{ r.totalNotasCredito | soles }}</span></div> }

@@ -9,6 +9,7 @@ import { MessageModule } from 'primeng/message';
 import { PagoRequest } from '../../core/api/models/pago-request';
 import { VentaResponse } from '../../core/api/models/venta-response';
 import { ProformaControllerService } from '../../core/api/services/proforma-controller.service';
+import { SeparacionControllerService } from '../../core/api/services/separacion-controller.service';
 import { VentaControllerService } from '../../core/api/services/venta-controller.service';
 import { mensajeDeError } from '../../core/http/error-api';
 import { nuevaClave } from '../../core/http/idempotencia.interceptor';
@@ -36,6 +37,7 @@ export class CobroDialogo {
   protected readonly store = inject(CajaStore);
   private readonly ventas = inject(VentaControllerService);
   private readonly proformas = inject(ProformaControllerService);
+  private readonly separaciones = inject(SeparacionControllerService);
 
   readonly visible = model(false);
   readonly emitida = output<VentaResponse>();
@@ -50,7 +52,8 @@ export class CobroDialogo {
   /** Una clave por cobro: si se reintenta (corte de red), el backend no registra la venta dos veces. */
   private clave = nuevaClave();
 
-  protected readonly total = computed(() => this.store.totales().total);
+  /** Lo que se cobra ahora: el total, o el saldo de una separación (su adelanto ya se pagó). */
+  protected readonly total = computed(() => this.store.porCobrar());
   protected readonly pagado = computed(() => soles(this.pagos().reduce((s, p) => s + centimos(p.monto || 0), 0)));
   protected readonly falta = computed(() => soles(centimos(this.total()) - centimos(this.pagado())));
   protected readonly efectivo = computed(() => this.pagos().find((p) => p.metodo === 'EFECTIVO') ?? null);
@@ -130,11 +133,20 @@ export class CobroDialogo {
         correo: this.correo.trim() || undefined,
         vendedorId: this.store.vendedorId() ?? undefined,
       };
-      // Una proforma se cobra por su propio endpoint: el servidor usa sus precios cotizados y la marca vendida.
+      // Una proforma o una separación se cobran por su propio endpoint: el servidor usa sus precios y las cierra.
       const proforma = this.store.proforma();
-      const venta = proforma?.modo === 'cobrar'
-        ? await this.proformas.proformaVender({ id: proforma.id, 'Idempotency-Key': this.clave, body })
-        : await this.ventas.ventaCrear({ 'Idempotency-Key': this.clave, body });
+      const separacion = this.store.separacion();
+      const venta = separacion
+        ? await this.separaciones.separacionEntregar({
+          id: separacion.id, 'Idempotency-Key': this.clave,
+          body: {
+            tipoComprobante: body.tipoComprobante, serieId: body.serieId, clienteId: body.clienteId,
+            vendedorId: body.vendedorId, pagos, whatsapp: body.whatsapp, correo: body.correo,
+          },
+        })
+        : proforma?.modo === 'cobrar'
+          ? await this.proformas.proformaVender({ id: proforma.id, 'Idempotency-Key': this.clave, body })
+          : await this.ventas.ventaCrear({ 'Idempotency-Key': this.clave, body });
       this.visible.set(false);
       this.emitida.emit(venta);
     } catch (e) {

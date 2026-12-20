@@ -23,6 +23,10 @@ import { SIN_AVISO } from '../../core/http/errores.interceptor';
 import { nuevaClave } from '../../core/http/idempotencia.interceptor';
 import { esEdicionConcurrente, ifMatch } from '../../core/http/version';
 import { ProformaAcciones } from '../proformas/proforma-acciones';
+import { SeparacionResponse } from '../../core/api/models/separacion-response';
+import { SeparacionControllerService } from '../../core/api/services/separacion-controller.service';
+import { abrirPdf, imprimirPdf } from '../../shared/impresion/imprimir-pdf';
+import { SepararDialogo } from './separar-dialogo';
 import { EscanerDirective } from '../../shared/escaner/escaner.directive';
 import { FechaLimaPipe } from '../../shared/formato/fecha-lima.pipe';
 import { SolesPipe } from '../../shared/formato/soles.pipe';
@@ -43,7 +47,7 @@ import { ResultadoDialogo } from './resultado-dialogo';
   selector: 'as-caja-pagina',
   imports: [FormsModule, RouterLink, ButtonModule, DialogModule, InputTextModule, SelectModule, SelectButtonModule, ToggleSwitchModule,
     TooltipModule, EscanerDirective, FechaLimaPipe, SolesPipe, AbrirCaja, CierreDialogo, ClienteCaja, CobroDialogo,
-    MovimientoDialogo, ProductoCaja, ResultadoDialogo, ProformaAcciones],
+    MovimientoDialogo, ProductoCaja, ResultadoDialogo, ProformaAcciones, SepararDialogo],
   providers: [CajaStore],
   templateUrl: './caja-pagina.html',
   styleUrl: './caja-pagina.scss',
@@ -55,6 +59,7 @@ export class CajaPagina implements OnInit {
   private readonly cajaApi = inject(CajaControllerService);
   private readonly avisos = inject(MessageService);
   private readonly proformasApi = inject(ProformaControllerService);
+  private readonly separacionesApi = inject(SeparacionControllerService);
   private readonly clientesApi = inject(ClienteControllerService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -87,11 +92,20 @@ export class CajaPagina implements OnInit {
   /** Una clave por proforma nueva: un reintento (corte de red) no la registra dos veces. */
   private claveProforma = nuevaClave();
 
+  protected readonly separando = signal(false);
+  /** Separación recién hecha: se muestra con su recibo para imprimir. */
+  protected readonly separacionHecha = signal<SeparacionResponse | null>(null);
+  protected readonly imprimiendo = signal<'A4' | 'TICKET' | null>(null);
+
   async ngOnInit(): Promise<void> {
     await this.store.iniciar();
     const id = Number(this.ruta.snapshot.queryParamMap.get('proforma'));
     if (id && this.store.estado() === 'abierta') {
       await this.cargarProforma(id, this.ruta.snapshot.queryParamMap.get('modo') === 'editar' ? 'editar' : 'cobrar');
+    }
+    const separacion = Number(this.ruta.snapshot.queryParamMap.get('separacion'));
+    if (separacion && this.store.estado() === 'abierta') {
+      await this.cargarSeparacion(separacion);
     }
     this.enfocarBuscador();
   }
@@ -127,6 +141,59 @@ export class CajaPagina implements OnInit {
     } catch {
       // el aviso de error ya lo mostró el interceptor
     }
+  }
+
+  /** Desde Separaciones: "Entregar en caja" (se cobra el saldo). */
+  private async cargarSeparacion(id: number): Promise<void> {
+    void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+    if (!this.store.vacio() && !this.store.separacion()) {
+      this.avisos.add({ severity: 'warn', summary: 'Hay una venta en curso',
+        detail: 'Termina o vacía la venta actual y vuelve a abrir la separación.' });
+      return;
+    }
+    try {
+      const s = await this.separacionesApi.separacionObtener({ id });
+      if (s.estado !== 'PENDIENTE') {
+        this.avisos.add({ severity: 'warn', summary: `Separación ${s.numero}`,
+          detail: s.estado === 'ENTREGADA' ? `Ya se entregó con ${s.comprobante}.` : 'Está anulada.' });
+        return;
+      }
+      if (s.establecimientoId !== this.store.establecimientoId()) {
+        this.avisos.add({ severity: 'warn', summary: `Separación ${s.numero}`,
+          detail: `Es de ${s.establecimiento}; se entrega en la caja de ese local, donde están las prendas.` });
+        return;
+      }
+      const cliente = s.cliente?.id ? await this.clientesApi.clienteObtener({ id: s.cliente.id }) : null;
+      this.store.cargarSeparacion(s, cliente);
+    } catch {
+      // el aviso de error ya lo mostró el interceptor
+    }
+  }
+
+  protected alSeparar(s: SeparacionResponse): void {
+    this.store.nuevaVenta();
+    this.texto = '';
+    this.resultados.set([]);
+    this.buscado.set('');
+    this.separacionHecha.set(s);
+    void this.store.refrescarSesion();
+  }
+
+  protected async imprimirRecibo(formato: 'A4' | 'TICKET'): Promise<void> {
+    const id = this.separacionHecha()?.id;
+    if (!id || this.imprimiendo()) return;
+    this.imprimiendo.set(formato);
+    try {
+      const pdf = await this.separacionesApi.separacionRecibo({ id, formato });
+      if (formato === 'TICKET') imprimirPdf(pdf); else abrirPdf(pdf);
+    } finally {
+      this.imprimiendo.set(null);
+    }
+  }
+
+  protected cerrarSeparacion(): void {
+    this.separacionHecha.set(null);
+    this.enfocarBuscador();
   }
 
   /** Suelta la proforma (cobro o edición) y deja la caja vacía. */
@@ -209,11 +276,13 @@ export class CajaPagina implements OnInit {
     this.store.agregar(producto, variante);
   }
 
-  /** Cobrando una proforma no se agregan prendas: se cobra tal como se cotizó. */
+  /** Cobrando una proforma o entregando una separación no se agregan prendas: va tal como se cotizó o separó. */
   private avisarCarritoFijo(): boolean {
     if (!this.store.carritoFijo()) return false;
-    this.avisos.add({ severity: 'warn', summary: 'Estás cobrando una proforma',
-      detail: 'Se cobra tal como se cotizó. Para cambiar prendas, edítala desde Proformas o suéltala.' });
+    this.avisos.add(this.store.separacion()
+      ? { severity: 'warn', summary: 'Estás entregando una separación', detail: 'Se entrega tal como se separó. Suéltala para vender otra cosa.' }
+      : { severity: 'warn', summary: 'Estás cobrando una proforma',
+        detail: 'Se cobra tal como se cotizó. Para cambiar prendas, edítala desde Proformas o suéltala.' });
     return true;
   }
 
@@ -260,7 +329,8 @@ export class CajaPagina implements OnInit {
   }
 
   private hayDialogo(): boolean {
-    return this.cobrando() || this.mostrarResultado() || this.movimiento() || this.cierre() || this.mostrarProforma;
+    return this.cobrando() || this.mostrarResultado() || this.movimiento() || this.cierre() || this.mostrarProforma
+      || this.separando() || !!this.separacionHecha();
   }
 
   private async buscar(texto: string): Promise<void> {

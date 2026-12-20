@@ -20,6 +20,7 @@ export { CampanaControllerService } from './services/campana-controller.service'
 export { VentaControllerService } from './services/venta-controller.service';
 export { EntregaControllerService } from './services/entrega-controller.service';
 export { SunatControllerService } from './services/sunat-controller.service';
+export { SeparacionControllerService } from './services/separacion-controller.service';
 export { ProduccionControllerService } from './services/produccion-controller.service';
 export { GuiaRemisionControllerService } from './services/guia-remision-controller.service';
 export { CompraControllerService } from './services/compra-controller.service';

@@ -5,6 +5,6 @@ import { ItemCantidadRequest } from '../models/item-cantidad-request';
 export interface MovimientoManualRequest {
   establecimientoId: number;
   items: Array<ItemCantidadRequest>;
-  motivo: 'INVENTARIO_INICIAL' | 'AJUSTE_ENTRADA' | 'AJUSTE_SALIDA' | 'TRASLADO_ENTRADA' | 'TRASLADO_SALIDA' | 'VENTA' | 'ANULACION_VENTA' | 'DEVOLUCION_VENTA' | 'ANULACION_DEVOLUCION' | 'COMPRA' | 'ANULACION_COMPRA' | 'PRODUCCION' | 'ANULACION_PRODUCCION';
+  motivo: 'INVENTARIO_INICIAL' | 'AJUSTE_ENTRADA' | 'AJUSTE_SALIDA' | 'TRASLADO_ENTRADA' | 'TRASLADO_SALIDA' | 'VENTA' | 'ANULACION_VENTA' | 'DEVOLUCION_VENTA' | 'ANULACION_DEVOLUCION' | 'COMPRA' | 'ANULACION_COMPRA' | 'PRODUCCION' | 'ANULACION_PRODUCCION' | 'SEPARACION' | 'LIBERACION_SEPARACION';
   observacion?: string;
 }

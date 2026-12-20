@@ -61,6 +61,16 @@
         <!-- Carrito -->
         <aside class="carrito">
           <div class="titulo-carrito">Venta actual</div>
+          @if (store.separacion(); as sp) {
+            <div class="proforma-cargada separacion">
+              <i class="pi pi-bookmark"></i>
+              <div>
+                <b>Entregando la separación {{ sp.numero }}</b>
+                <small>Adelanto pagado {{ sp.adelanto | soles }} · se cobra el saldo {{ sp.saldo | soles }}</small>
+              </div>
+              <button type="button" (click)="soltarProforma()">Soltar</button>
+            </div>
+          }
           @if (store.proforma(); as pf) {
             <div class="proforma-cargada" [class.editando]="pf.modo === 'editar'">
               <i class="pi" [class.pi-file-check]="pf.modo === 'cobrar'" [class.pi-pencil]="pf.modo === 'editar'"></i>
@@ -160,6 +170,12 @@
                       styleClass="cobrar" fluid>
             </p-button>
           }
+          @if (!store.carritoFijo() && !store.proforma()) {
+            <p-button label="Separar con adelanto" icon="pi pi-bookmark" severity="secondary" [outlined]="true"
+                      [disabled]="store.vacio()" (onClick)="separando.set(true)" styleClass="guardar-proforma" fluid
+                      pTooltip="El cliente deja un adelanto y recoge después: las prendas se apartan 7 días"
+                      tooltipPosition="top" />
+          }
           @if (!store.carritoFijo()) {
             <p-button [label]="store.proforma() ? 'Guardar cambios de la proforma' : 'Guardar como proforma'"
                       icon="pi pi-file-edit" [severity]="store.proforma() ? 'primary' : 'secondary'"
@@ -177,6 +193,31 @@
     </div>
 
     <as-cobro-dialogo [(visible)]="cobrando" (emitida)="alEmitir($event)" />
+    <as-separar-dialogo [(visible)]="separando" (separada)="alSeparar($event)" />
+    <p-dialog [visible]="!!separacionHecha()" (visibleChange)="cerrarSeparacion()" [modal]="true" [draggable]="false"
+              header="Separación registrada" [style]="{ width: 'min(480px, 96vw)' }">
+      @if (separacionHecha(); as s) {
+        <div class="proforma-guardada">
+          <div class="numero">{{ s.numero }}</div>
+          <div class="cifras">
+            <div><span>Adelanto</span><strong>{{ s.adelanto | soles }}</strong></div>
+            <div><span>Saldo</span><strong>{{ s.saldo | soles }}</strong></div>
+            <div><span>Recoger hasta</span><strong>{{ s.vence | fechaLima: 'fecha' }}</strong></div>
+          </div>
+          <small class="sutil">{{ s.cliente?.nombre }} · {{ s.prendas }} prenda{{ s.prendas === 1 ? '' : 's' }} apartadas</small>
+          <div class="recibo">
+            <p-button label="Recibo ticket" icon="pi pi-print" severity="secondary" [outlined]="true"
+                      [loading]="imprimiendo() === 'TICKET'" (onClick)="imprimirRecibo('TICKET')" />
+            <p-button label="A4" icon="pi pi-file-pdf" severity="secondary" [outlined]="true"
+                      [loading]="imprimiendo() === 'A4'" (onClick)="imprimirRecibo('A4')" />
+          </div>
+        </div>
+      }
+      <ng-template #footer>
+        <a routerLink="/separaciones" class="ver-proformas">Ver separaciones</a>
+        <p-button label="Listo" (onClick)="cerrarSeparacion()" />
+      </ng-template>
+    </p-dialog>
     <p-dialog [visible]="mostrarProforma" (visibleChange)="cerrarProforma()" [modal]="true" [draggable]="false"
               header="Proforma guardada" [style]="{ width: 'min(520px, 96vw)' }">
       @if (proformaGuardada(); as p) {

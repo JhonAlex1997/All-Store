@@ -1,8 +1,11 @@
 <p-dialog [visible]="visible()" (visibleChange)="visible.set($event)" (onShow)="alAbrir()" [modal]="true"
           [draggable]="false" header="Cobrar" [style]="{ width: 'min(620px, 96vw)' }" [closeOnEscape]="!enviando()">
   <div class="total">
-    <span>Total a cobrar</span>
+    <span>{{ store.separacion() ? 'Saldo a cobrar' : 'Total a cobrar' }}</span>
     <strong>{{ total() | soles }}</strong>
+    @if (store.separacion(); as sp) {
+      <small class="adelanto">Total {{ sp.total | soles }} · adelanto ya pagado {{ sp.adelanto | soles }} (se aplica solo)</small>
+    }
     <small>{{ store.totales().prendas }} prenda{{ store.totales().prendas === 1 ? '' : 's' }}
       @if (store.totales().porMayor) { · precio por mayor }
       · {{ store.tipo() === 'FACTURA' ? 'Factura' : store.tipo() === 'BOLETA' ? 'Boleta' : 'Nota de venta' }} {{ store.serie()?.codigo }}

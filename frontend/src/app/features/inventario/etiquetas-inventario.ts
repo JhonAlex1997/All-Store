@@ -17,6 +17,8 @@ export const MOTIVOS: Record<Motivo, string> = {
   ANULACION_COMPRA: 'Anulación de compra',
   PRODUCCION: 'Ingreso de producción terminada',
   ANULACION_PRODUCCION: 'Anulación de ingreso de producción',
+  SEPARACION: 'Separada por un cliente',
+  LIBERACION_SEPARACION: 'Anulación de separación',
 };
 
 /** Los que se registran a mano; el resto los genera el sistema (ventas, compras, traslados...). */

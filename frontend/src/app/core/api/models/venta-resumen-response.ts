@@ -9,7 +9,7 @@ export interface VentaResumenResponse {
   estadoSunat?: 'PENDIENTE' | 'EN_PROCESO' | 'ACEPTADO' | 'OBSERVADO' | 'RECHAZADO' | 'ERROR';
   fechaEmision?: string;
   id?: number;
-  metodosPago?: Array<'EFECTIVO' | 'TARJETA_DEBITO' | 'TARJETA_CREDITO' | 'YAPE' | 'PLIN' | 'TRANSFERENCIA'>;
+  metodosPago?: Array<'EFECTIVO' | 'TARJETA_DEBITO' | 'TARJETA_CREDITO' | 'YAPE' | 'PLIN' | 'TRANSFERENCIA' | 'ADELANTO'>;
   numero?: string;
   porMayor?: boolean;
   porMayorManual?: boolean;
