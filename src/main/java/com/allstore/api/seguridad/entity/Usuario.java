@@ -84,14 +84,11 @@ public class Usuario extends EntidadVersionada {
     }
 
     /**
-     * Invalida los tokens ya emitidos (cierra todas las sesiones abiertas). Se trunca a
-     * segundos porque la fecha de emisión del token (iat) tiene precisión de segundos.
-     */
-    /**
-     * Desde este momento solo valen los tokens emitidos después (al milisegundo, como el claim
-     * emitido_ms del token): los anteriores dejan de valer aunque no hayan vencido.
+     * Cierra todas las sesiones: solo valen los tokens emitidos desde el milisegundo siguiente (como el
+     * claim emitido_ms del token). Los emitidos hasta este mismo milisegundo dejan de valer aunque no hayan
+     * vencido: el reloj puede no avanzar entre un ingreso y un cierre seguidos.
      */
     public void cerrarSesiones(OffsetDateTime ahora) {
-        tokensValidosDesde = ahora.truncatedTo(ChronoUnit.MILLIS);
+        tokensValidosDesde = ahora.truncatedTo(ChronoUnit.MILLIS).plus(1, ChronoUnit.MILLIS);
     }
 }

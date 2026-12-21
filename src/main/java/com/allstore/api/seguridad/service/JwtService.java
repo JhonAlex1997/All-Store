@@ -33,6 +33,11 @@ public class JwtService {
 
     public String generarToken(Usuario usuario) {
         Instant ahora = Instant.now();
+        // Un token emitido justo después de cerrar las sesiones (cambio de contraseña) no puede quedar
+        // antes del corte aunque el reloj no haya avanzado.
+        if (usuario.getTokensValidosDesde() != null && ahora.isBefore(usuario.getTokensValidosDesde().toInstant())) {
+            ahora = usuario.getTokensValidosDesde().toInstant();
+        }
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(ISSUER)
                 .subject(usuario.getUsername())
