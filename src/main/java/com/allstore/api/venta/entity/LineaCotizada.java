@@ -63,6 +63,11 @@ public abstract class LineaCotizada {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal total;
 
+    /** Bonificación: va a valor referencial y no se cobra. */
+    public boolean isGratuito() {
+        return com.allstore.api.venta.service.CalculoIgv.esGratuita(tipoAfectacionIgv);
+    }
+
     /** Toma la línea tal como la calculó la caja. */
     public void copiarDe(ComprobanteDetalle d) {
         variante = d.getVariante();

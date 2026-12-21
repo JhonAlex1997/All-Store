@@ -42,3 +42,6 @@ h2 { font-size: .95rem; margin: 0; }
 @media (max-width: 640px) {
   .as-rejilla.dos, .as-rejilla.tres, .as-rejilla.llegada { grid-template-columns: minmax(0, 1fr); }
 }
+
+.opcion-direccion { display: flex; flex-direction: column; line-height: 1.25; small { color: var(--as-texto-suave); } }
+:host ::ng-deep .direcciones-cliente { margin-bottom: .6rem; }

@@ -36,6 +36,12 @@ public record EntregarSeparacionRequest(
         String whatsapp,
         @Email(message = "El correo no es válido")
         @Size(max = 120, message = "El correo no puede superar 120 caracteres")
-        String correo
+        String correo,
+        /** Dirección de entrega del cliente; vacío = la recoge en tienda. */
+        Long direccionEntregaId
 ) {
+    public EntregarSeparacionRequest(TipoComprobante tipoComprobante, Long serieId, Long clienteId, Long vendedorId,
+                                     String observacion, List<PagoRequest> pagos, String whatsapp, String correo) {
+        this(tipoComprobante, serieId, clienteId, vendedorId, observacion, pagos, whatsapp, correo, null);
+    }
 }

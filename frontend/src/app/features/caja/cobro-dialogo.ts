@@ -126,12 +126,13 @@ export class CobroDialogo {
         tipoComprobante: this.store.tipo(),
         serieId: serie.id,
         clienteId: this.store.cliente()?.id,
-        items: this.store.lineas().map((l) => ({ varianteId: l.varianteId, cantidad: l.cantidad })),
+        items: this.store.lineas().map((l) => ({ varianteId: l.varianteId, cantidad: l.cantidad, regalo: l.regalo || undefined })),
         pagos,
         porMayor: this.store.porMayorManual() || undefined,
         whatsapp: this.whatsapp.trim() || undefined,
         correo: this.correo.trim() || undefined,
         vendedorId: this.store.vendedorId() ?? undefined,
+        direccionEntregaId: this.store.direccionEntregaId() ?? undefined,
       };
       // Una proforma o una separación se cobran por su propio endpoint: el servidor usa sus precios y las cierra.
       const proforma = this.store.proforma();
@@ -142,6 +143,7 @@ export class CobroDialogo {
           body: {
             tipoComprobante: body.tipoComprobante, serieId: body.serieId, clienteId: body.clienteId,
             vendedorId: body.vendedorId, pagos, whatsapp: body.whatsapp, correo: body.correo,
+            direccionEntregaId: body.direccionEntregaId,
           },
         })
         : proforma?.modo === 'cobrar'

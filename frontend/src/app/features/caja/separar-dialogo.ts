@@ -154,7 +154,7 @@ export class SepararDialogo {
         body: {
           clienteId: cliente.id,
           vendedorId: this.store.vendedorId() ?? undefined,
-          items: this.store.lineas().map((l) => ({ varianteId: l.varianteId, cantidad: l.cantidad })),
+          items: this.store.lineas().map((l) => ({ varianteId: l.varianteId, cantidad: l.cantidad, regalo: l.regalo || undefined })),
           porMayor: this.store.porMayorManual() || undefined,
           adelanto: {
             metodo: this.metodo(),

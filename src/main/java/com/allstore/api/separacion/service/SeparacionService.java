@@ -208,8 +208,8 @@ public class SeparacionService implements FuenteAlertas {
         List<PagoRequest> pagos = request.pagos() == null ? List.of() : request.pagos();
         VentaRequest venta = new VentaRequest(request.tipoComprobante(), request.serieId(),
                 request.clienteId() != null ? request.clienteId() : separacion.getCliente().getId(), request.observacion(),
-                separacion.getDetalles().stream().map(d -> new VentaItemRequest(d.getVariante().getId(), d.getCantidad(), null)).toList(),
-                pagos, null, request.whatsapp(), request.correo(), request.vendedorId());
+                separacion.getDetalles().stream().map(d -> new VentaItemRequest(d.getVariante().getId(), d.getCantidad(), null, d.isGratuito())).toList(),
+                pagos, null, request.whatsapp(), request.correo(), request.vendedorId(), request.direccionEntregaId());
         VentaResponse respuesta = ventaService.crearDesdeSeparacion(venta, clave, separacion);
         if (separacion.getEstado() == Separacion.Estado.PENDIENTE) {
             separacion.setEstado(Separacion.Estado.ENTREGADA);
@@ -362,7 +362,7 @@ public class SeparacionService implements FuenteAlertas {
             return new SeparacionResponse.Linea(d.getItem(), v.getId(), v.getProducto().getId(), v.getProducto().getCodigo(),
                     v.getProducto().getNombre(), v.getTalla().getCodigo(), v.getColor().getNombre(), d.getSku(),
                     d.getDescripcion(), d.getCantidad(), d.getPrecioUnitario(), d.getDescuento(),
-                    d.getCampanaId() != null ? campanas.get(d.getCampanaId()) : null, d.getTotal());
+                    d.getCampanaId() != null ? campanas.get(d.getCampanaId()) : null, d.getTotal(), d.isGratuito());
         }).toList();
         Cliente c = s.getCliente();
         TipoDocumentoIdentidad tipo = TipoDocumentoIdentidad.desdeCodigoSunat(s.getClienteTipoDocumento());

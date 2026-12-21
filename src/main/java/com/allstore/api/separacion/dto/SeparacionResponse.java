@@ -59,7 +59,7 @@ public record SeparacionResponse(
     @Schema(name = "SeparacionResponseLinea")
     public record Linea(int item, Long varianteId, Long productoId, String codigoModelo, String modelo, String talla,
                         String color, String sku, String descripcion, int cantidad, BigDecimal precioUnitario,
-                        BigDecimal descuento, String campana, BigDecimal total) {
+                        BigDecimal descuento, String campana, BigDecimal total, boolean regalo) {
     }
 
     /** Un abono o una devolución del adelanto. */

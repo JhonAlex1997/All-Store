@@ -129,6 +129,9 @@ public class ComprobantePdf {
         if (c.direccion() != null) {
             texto(t, "Dirección: " + c.direccion(), m.chica());
         }
+        if (c.entrega() != null) {
+            texto(t, "Entregar en: " + c.entrega(), m.chica());
+        }
         if (d.referencia() != null) {
             dosColumnas(t, "Modifica:", d.referencia().documento(), m.normal(), m.negrita());
             texto(t, "Motivo: " + d.referencia().motivo(), m.normal());
@@ -144,6 +147,9 @@ public class ComprobantePdf {
                 texto(t, "Cód. " + l.codigo(), m.chica());
             }
             dosColumnas(t, l.cantidad() + " x " + dinero(l.precioUnitario()), dinero(l.importe()), m.normal(), m.normal());
+            if (l.regalo()) {
+                texto(t, "Bonificación - operación gratuita", m.chica());
+            }
             if (l.descuento().signum() > 0) {
                 dosColumnas(t, "Descuento", "-" + dinero(l.descuento()), m.chica(), m.chica());
             }
@@ -154,6 +160,9 @@ public class ComprobantePdf {
         totales(d).forEach(fila -> dosColumnas(t, fila[0], fila[1], m.normal(), m.normal()));
         dosColumnas(t, "TOTAL S/", dinero(d.total()), m.total(), m.total());
         texto(t, "SON: " + d.montoEnLetras(), m.chica());
+        if (conGratuitas(d)) {
+            texto(t, LEYENDA_GRATUITA, m.chica());
+        }
         if (d.separado() != null) {
             dosColumnas(t, "Adelanto", "-" + dinero(d.separado().adelanto()), m.normal(), m.normal());
             dosColumnas(t, "SALDO S/", dinero(d.separado().saldo()), m.total(), m.total());
@@ -265,6 +274,10 @@ public class ComprobantePdf {
             etiquetaValor(datos, "Hora:", HORA.format(d.fechaEmision()), negrita, normal);
             etiquetaValor(datos, "Dirección:", c.direccion() != null ? c.direccion() : "-", negrita, normal);
             etiquetaValor(datos, "Moneda:", "SOLES", negrita, normal);
+            if (c.entrega() != null) {
+                etiquetaValor(datos, "Entregar en:", c.entrega(), negrita, normal);
+                etiquetaValor(datos, "", "", negrita, normal);
+            }
             if (d.vendedor() != null) {
                 etiquetaValor(datos, "Vendedor:", d.vendedor(), negrita, normal);
                 etiquetaValor(datos, "", "", negrita, normal);
@@ -297,7 +310,8 @@ public class ComprobantePdf {
                 detalle.addCell(derecha(String.valueOf(l.cantidad()), normal));
                 detalle.addCell(celda(l.unidad(), normal, Rectangle.BOTTOM));
                 detalle.addCell(celda(l.codigo(), chica, Rectangle.BOTTOM));
-                detalle.addCell(celda(l.descripcion(), normal, Rectangle.BOTTOM));
+                detalle.addCell(celda(l.regalo() ? l.descripcion() + " (BONIFICACIÓN - GRATUITO)" : l.descripcion(),
+                        normal, Rectangle.BOTTOM));
                 detalle.addCell(derecha(dinero(l.precioUnitario()), normal));
                 detalle.addCell(derecha(l.descuento().signum() > 0 ? dinero(l.descuento()) : "", normal));
                 detalle.addCell(derecha(dinero(l.importe()), normal));
@@ -310,6 +324,9 @@ public class ComprobantePdf {
             resumen.setWidthPercentage(100);
             PdfPCell izquierda = sinBorde();
             izquierda.addElement(new Paragraph("SON: " + d.montoEnLetras(), negrita));
+            if (conGratuitas(d)) {
+                izquierda.addElement(new Paragraph(LEYENDA_GRATUITA, normal));
+            }
             // En una nota de crédito el "pago" es el dinero que se le devuelve al cliente.
             if (d.esProforma()) {
                 izquierda.addElement(new Paragraph("Precios válidos hasta el " + FECHA.format(d.vigenteHasta())
@@ -393,6 +410,9 @@ public class ComprobantePdf {
         }
         if (d.opInafectas().signum() > 0) {
             filas.add(new String[]{"Op. inafecta", dinero(d.opInafectas())});
+        }
+        if (d.opGratuitas() != null && d.opGratuitas().signum() > 0) {
+            filas.add(new String[]{"Op. gratuita", dinero(d.opGratuitas())});
         }
         if (d.totalDescuento().signum() > 0) {
             filas.add(new String[]{"Descuentos", dinero(d.totalDescuento())});
@@ -556,5 +576,12 @@ public class ComprobantePdf {
     static String dinero(BigDecimal monto) {
         DecimalFormat formato = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.US));
         return formato.format(monto);
+    }
+
+    /** Leyenda 1002 de SUNAT: el comprobante incluye bienes transferidos gratuitamente (bonificaciones). */
+    private static final String LEYENDA_GRATUITA = "TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE";
+
+    private static boolean conGratuitas(DatosImpresion d) {
+        return d.opGratuitas() != null && d.opGratuitas().signum() > 0;
     }
 }

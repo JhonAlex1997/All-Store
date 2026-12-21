@@ -25,6 +25,7 @@ const ACCIONES: { valor: Accion; etiqueta: string; grupo: Grupo; delicada?: bool
   { valor: 'COMPROBANTE_REEMITIDO', etiqueta: 'Reemitió un comprobante rechazado', grupo: 'ventas' },
   { valor: 'NOTA_CREDITO_EMITIDA', etiqueta: 'Emitió una nota de crédito', grupo: 'ventas' },
   { valor: 'DESCUENTO_EN_VENTA', etiqueta: 'Vendió con descuento', grupo: 'ventas' },
+  { valor: 'REGALO_EN_VENTA', etiqueta: 'Dio prendas de regalo', grupo: 'ventas' },
   { valor: 'POR_MAYOR_MANUAL', etiqueta: 'Precio por mayor sin llegar al mínimo', grupo: 'ventas', delicada: true },
   { valor: 'XML_REGENERADO', etiqueta: 'Regeneró el XML de un comprobante', grupo: 'ventas', delicada: true },
   { valor: 'MOVIMIENTO_CAJA', etiqueta: 'Ingreso o egreso de efectivo', grupo: 'caja' },

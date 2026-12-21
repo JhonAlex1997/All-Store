@@ -350,7 +350,8 @@ public class ReporteService {
                        c.estado, c.estado = 'EMITIDO', case when c.tipo_comprobante = '07' then -1 else 1 end,
                        e.nombre, %s, c.cliente_tipo_documento, c.cliente_numero_documento, c.cliente_nombre,
                        d.sku, pr.nombre, ca.nombre, t.codigo, co.nombre, d.cantidad, d.precio_unitario, d.descuento,
-                       d.valor_venta, d.igv, d.total, c.por_mayor,
+                       case when d.total = 0 and d.tipo_afectacion_igv not in ('10', '20', '30') then 0 else d.valor_venta end,
+                       d.igv, d.total, c.por_mayor,
                        (select string_agg(distinct pg.metodo, ',') from comprobante_pago pg where pg.comprobante_id = c.id),
                        (select vd.nombre from vendedor vd where vd.id = c.vendedor_id)
                 from comprobante_detalle d

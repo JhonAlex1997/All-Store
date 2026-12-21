@@ -12,6 +12,7 @@ export interface SeparacionResponseLinea {
   modelo?: string;
   precioUnitario?: number;
   productoId?: number;
+  regalo?: boolean;
   sku?: string;
   talla?: string;
   total?: number;

@@ -13,6 +13,7 @@ export interface ProformaResponseLinea {
   modelo?: string;
   precioUnitario?: number;
   productoId?: number;
+  regalo?: boolean;
   sku?: string;
   stock?: number;
   talla?: string;

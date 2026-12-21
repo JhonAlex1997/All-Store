@@ -42,6 +42,13 @@ public record VentaRequest(
         @Size(max = 120, message = "El correo no puede superar 120 caracteres")
         String correo,
         /** Quien atendió al cliente (comisión); vacío = sin vendedor. */
-        Long vendedorId
+        Long vendedorId,
+        /** Dirección de entrega del cliente (una de las suyas); vacío = la recoge en tienda. */
+        Long direccionEntregaId
 ) {
+    public VentaRequest(TipoComprobante tipoComprobante, Long serieId, Long clienteId, String observacion,
+                        List<VentaItemRequest> items, List<PagoRequest> pagos, Boolean porMayor, String whatsapp,
+                        String correo, Long vendedorId) {
+        this(tipoComprobante, serieId, clienteId, observacion, items, pagos, porMayor, whatsapp, correo, vendedorId, null);
+    }
 }

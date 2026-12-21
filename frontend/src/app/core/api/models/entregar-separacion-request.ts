@@ -5,6 +5,7 @@ import { PagoRequest } from '../models/pago-request';
 export interface EntregarSeparacionRequest {
   clienteId?: number;
   correo?: string;
+  direccionEntregaId?: number;
   observacion?: string;
   pagos?: Array<PagoRequest>;
   serieId: number;

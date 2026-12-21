@@ -18,6 +18,7 @@ import java.util.List;
  * @param anchoTicketMm ancho del papel del ticket: 80 o 58
  * @param separado    solo recibos de separación: adelanto, saldo y hasta cuándo recoger
  * @param mensajePie   texto de la tienda al pie del ticket (política de cambios...); null = ninguno
+ * @param opGratuitas  valor referencial de las prendas de regalo (no suma al total)
  */
 public record DatosImpresion(
         String titulo,
@@ -47,8 +48,22 @@ public record DatosImpresion(
         LocalDate vigenteHasta,
         int anchoTicketMm,
         String mensajePie,
-        Separado separado
+        Separado separado,
+        BigDecimal opGratuitas
 ) {
+    public DatosImpresion(String titulo, String numero, String marcaDeAgua, Emisor emisor, String establecimiento,
+                          String direccionEstablecimiento, OffsetDateTime fechaEmision, String cajero, String vendedor,
+                          Cliente cliente, Referencia referencia, List<Linea> lineas, BigDecimal opGravadas,
+                          BigDecimal opExoneradas, BigDecimal opInafectas, BigDecimal totalDescuento, BigDecimal totalIgv,
+                          BigDecimal total, String montoEnLetras, List<Pago> pagos, String codigoQr, String hash,
+                          String leyenda, String observacion, LocalDate vigenteHasta, int anchoTicketMm,
+                          String mensajePie, Separado separado) {
+        this(titulo, numero, marcaDeAgua, emisor, establecimiento, direccionEstablecimiento, fechaEmision, cajero, vendedor,
+                cliente, referencia, lineas, opGravadas, opExoneradas, opInafectas, totalDescuento, totalIgv, total,
+                montoEnLetras, pagos, codigoQr, hash, leyenda, observacion, vigenteHasta, anchoTicketMm, mensajePie, separado,
+                BigDecimal.ZERO);
+    }
+
     /** @param logo PNG del logo de la tienda, o null si no tiene */
     public record Emisor(String ruc, String razonSocial, String nombreComercial, String direccionFiscal,
                          String telefono, String email, byte[] logo) {
@@ -58,8 +73,14 @@ public record DatosImpresion(
         }
     }
 
-    /** @param tipoDocumento etiqueta legible ("DNI", "RUC"...); null para "Clientes varios" */
-    public record Cliente(String tipoDocumento, String numeroDocumento, String nombre, String direccion) {
+    /**
+     * @param tipoDocumento etiqueta legible ("DNI", "RUC"...); null para "Clientes varios"
+     * @param entrega       dirección de entrega elegida en la venta; null = lo recoge
+     */
+    public record Cliente(String tipoDocumento, String numeroDocumento, String nombre, String direccion, String entrega) {
+        public Cliente(String tipoDocumento, String numeroDocumento, String nombre, String direccion) {
+            this(tipoDocumento, numeroDocumento, nombre, direccion, null);
+        }
     }
 
     /**
@@ -85,8 +106,13 @@ public record DatosImpresion(
         return referencia != null && referencia.devolucion();
     }
 
+    /** @param regalo bonificación: se imprime a precio de lista con importe cero */
     public record Linea(int cantidad, String unidad, String codigo, String descripcion, BigDecimal precioUnitario,
-                        BigDecimal descuento, BigDecimal importe) {
+                        BigDecimal descuento, BigDecimal importe, boolean regalo) {
+        public Linea(int cantidad, String unidad, String codigo, String descripcion, BigDecimal precioUnitario,
+                     BigDecimal descuento, BigDecimal importe) {
+            this(cantidad, unidad, codigo, descripcion, precioUnitario, descuento, importe, false);
+        }
     }
 
     /**

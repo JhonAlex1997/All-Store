@@ -22,6 +22,16 @@ describe('calcular (mismas reglas que VentaService)', () => {
     expect(t.total).toBe(126);
   });
 
+  it('el regalo no se cobra ni cuenta para el por mayor', () => {
+    const t = calcular([linea({ cantidad: 2 }), linea({ varianteId: 2, cantidad: 1, regalo: true })], 3, false);
+    expect(t.porMayor).withContext('2 pagadas no llegan al mínimo').toBeFalse();
+    expect(t.prendas).toBe(2);
+    expect(t.regalos).toBe(1);
+    expect(t.valorRegalos).toBe(59.9);
+    expect(t.total).toBe(119.8);
+    expect(t.lineas[1].importe).toBe(0);
+  });
+
   it('el cajero puede marcar por mayor con una sola prenda', () => {
     const t = calcular([linea({ cantidad: 1 })], 3, true);
     expect(t.porMayor).toBeTrue();

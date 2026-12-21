@@ -75,7 +75,7 @@
         </ng-template>
         <ng-template #body let-d>
           <tr>
-            <td>{{ d.descripcion }}<br /><small class="as-codigo as-sutil">{{ d.sku }}</small></td>
+            <td>{{ d.descripcion }}@if (d.gratuito) { <small class="campana"> · regalo (bonificación)</small> }<br /><small class="as-codigo as-sutil">{{ d.sku }}</small></td>
             <td class="derecha">{{ d.cantidad }}</td>
             <td class="derecha as-monto">{{ d.precioUnitario | soles }}</td>
             <td class="derecha as-monto">{{ (d.descuento ?? 0) > 0 ? '−' : '' }}{{ (d.descuento ?? 0) > 0 ? (d.descuento | soles) : '' }}
@@ -85,6 +85,7 @@
         </ng-template>
       </p-table>
       <div class="totales">
+        @if ((v.opGratuitas ?? 0) > 0) { <div><span>Op. gratuita (regalos)</span><span>{{ v.opGratuitas | soles }}</span></div> }
         @if ((v.totalDescuento ?? 0) > 0) { <div><span>Descuentos</span><span>− {{ v.totalDescuento | soles }}</span></div> }
         <div><span>Op. gravadas</span><span>{{ v.opGravadas | soles }}</span></div>
         <div><span>IGV (18%)</span><span>{{ v.totalIgv | soles }}</span></div>
@@ -98,7 +99,8 @@
         <h2>Cliente</h2>
         <p class="dato"><b>{{ v.cliente?.nombre }}</b>
           @if (v.cliente?.numeroDocumento && v.cliente?.tipoDocumento !== '0') { <br /><span class="as-sutil">{{ etiquetaDocumento(v.cliente?.tipoDocumento) }} {{ v.cliente?.numeroDocumento }}</span> }
-          @if (v.cliente?.direccion) { <br /><span class="as-sutil">{{ v.cliente?.direccion }}</span> }</p>
+          @if (v.cliente?.direccion) { <br /><span class="as-sutil">{{ v.cliente?.direccion }}</span> }
+          @if (v.entregaDireccion) { <br /><span><i class="pi pi-truck" aria-hidden="true"></i> Entregar en: {{ v.entregaDireccion }}</span> }</p>
       </div>
 
       @if (v.pagos?.length) {

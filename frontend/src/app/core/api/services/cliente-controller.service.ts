@@ -11,20 +11,29 @@ import { StrictHttpResponse } from '../strict-http-response';
 
 import { clienteActualizar } from '../fn/cliente-controller/cliente-actualizar';
 import { ClienteActualizar$Params } from '../fn/cliente-controller/cliente-actualizar';
+import { clienteActualizarDireccion } from '../fn/cliente-controller/cliente-actualizar-direccion';
+import { ClienteActualizarDireccion$Params } from '../fn/cliente-controller/cliente-actualizar-direccion';
 import { clienteBuscarPorDocumento } from '../fn/cliente-controller/cliente-buscar-por-documento';
 import { ClienteBuscarPorDocumento$Params } from '../fn/cliente-controller/cliente-buscar-por-documento';
 import { clienteConsultar } from '../fn/cliente-controller/cliente-consultar';
 import { ClienteConsultar$Params } from '../fn/cliente-controller/cliente-consultar';
 import { clienteCrear } from '../fn/cliente-controller/cliente-crear';
 import { ClienteCrear$Params } from '../fn/cliente-controller/cliente-crear';
+import { clienteCrearDireccion } from '../fn/cliente-controller/cliente-crear-direccion';
+import { ClienteCrearDireccion$Params } from '../fn/cliente-controller/cliente-crear-direccion';
+import { clienteDirecciones } from '../fn/cliente-controller/cliente-direcciones';
+import { ClienteDirecciones$Params } from '../fn/cliente-controller/cliente-direcciones';
 import { clienteListar } from '../fn/cliente-controller/cliente-listar';
 import { ClienteListar$Params } from '../fn/cliente-controller/cliente-listar';
 import { clienteObtener } from '../fn/cliente-controller/cliente-obtener';
 import { ClienteObtener$Params } from '../fn/cliente-controller/cliente-obtener';
 import { clienteObtenerGenerico } from '../fn/cliente-controller/cliente-obtener-generico';
 import { ClienteObtenerGenerico$Params } from '../fn/cliente-controller/cliente-obtener-generico';
+import { clienteQuitarDireccion } from '../fn/cliente-controller/cliente-quitar-direccion';
+import { ClienteQuitarDireccion$Params } from '../fn/cliente-controller/cliente-quitar-direccion';
 import { ClienteResponse } from '../models/cliente-response';
 import { ConsultaDocumentoResponse } from '../models/consulta-documento-response';
+import { DireccionResponse } from '../models/direccion-response';
 import { PageResponseClienteResponse } from '../models/page-response-cliente-response';
 
 @Injectable({ providedIn: 'root' })
@@ -83,6 +92,56 @@ export class ClienteControllerService extends BaseService {
     return resp.then((r: StrictHttpResponse<ClienteResponse>): ClienteResponse => r.body);
   }
 
+  /** Path part for operation `clienteActualizarDireccion()` */
+  static readonly ClienteActualizarDireccionPath = '/api/clientes/{id}/direcciones/{direccionId}';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `clienteActualizarDireccion()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  clienteActualizarDireccion$Response(params: ClienteActualizarDireccion$Params, context?: HttpContext): Promise<StrictHttpResponse<DireccionResponse>> {
+    const obs = clienteActualizarDireccion(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `clienteActualizarDireccion$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  clienteActualizarDireccion(params: ClienteActualizarDireccion$Params, context?: HttpContext): Promise<DireccionResponse> {
+    const resp = this.clienteActualizarDireccion$Response(params, context);
+    return resp.then((r: StrictHttpResponse<DireccionResponse>): DireccionResponse => r.body);
+  }
+
+  /** Path part for operation `clienteQuitarDireccion()` */
+  static readonly ClienteQuitarDireccionPath = '/api/clientes/{id}/direcciones/{direccionId}';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `clienteQuitarDireccion()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  clienteQuitarDireccion$Response(params: ClienteQuitarDireccion$Params, context?: HttpContext): Promise<StrictHttpResponse<void>> {
+    const obs = clienteQuitarDireccion(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `clienteQuitarDireccion$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  clienteQuitarDireccion(params: ClienteQuitarDireccion$Params, context?: HttpContext): Promise<void> {
+    const resp = this.clienteQuitarDireccion$Response(params, context);
+    return resp.then((r: StrictHttpResponse<void>): void => r.body);
+  }
+
   /** Path part for operation `clienteListar()` */
   static readonly ClienteListarPath = '/api/clientes';
 
@@ -131,6 +190,56 @@ export class ClienteControllerService extends BaseService {
   clienteCrear(params: ClienteCrear$Params, context?: HttpContext): Promise<ClienteResponse> {
     const resp = this.clienteCrear$Response(params, context);
     return resp.then((r: StrictHttpResponse<ClienteResponse>): ClienteResponse => r.body);
+  }
+
+  /** Path part for operation `clienteDirecciones()` */
+  static readonly ClienteDireccionesPath = '/api/clientes/{id}/direcciones';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `clienteDirecciones()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  clienteDirecciones$Response(params: ClienteDirecciones$Params, context?: HttpContext): Promise<StrictHttpResponse<Array<DireccionResponse>>> {
+    const obs = clienteDirecciones(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `clienteDirecciones$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  clienteDirecciones(params: ClienteDirecciones$Params, context?: HttpContext): Promise<Array<DireccionResponse>> {
+    const resp = this.clienteDirecciones$Response(params, context);
+    return resp.then((r: StrictHttpResponse<Array<DireccionResponse>>): Array<DireccionResponse> => r.body);
+  }
+
+  /** Path part for operation `clienteCrearDireccion()` */
+  static readonly ClienteCrearDireccionPath = '/api/clientes/{id}/direcciones';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `clienteCrearDireccion()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  clienteCrearDireccion$Response(params: ClienteCrearDireccion$Params, context?: HttpContext): Promise<StrictHttpResponse<DireccionResponse>> {
+    const obs = clienteCrearDireccion(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `clienteCrearDireccion$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  clienteCrearDireccion(params: ClienteCrearDireccion$Params, context?: HttpContext): Promise<DireccionResponse> {
+    const resp = this.clienteCrearDireccion$Response(params, context);
+    return resp.then((r: StrictHttpResponse<DireccionResponse>): DireccionResponse => r.body);
   }
 
   /** Path part for operation `clienteObtenerGenerico()` */

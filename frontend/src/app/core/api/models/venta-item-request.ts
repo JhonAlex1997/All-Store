@@ -4,5 +4,6 @@
 export interface VentaItemRequest {
   cantidad: number;
   descuento?: number;
+  regalo?: boolean;
   varianteId: number;
 }

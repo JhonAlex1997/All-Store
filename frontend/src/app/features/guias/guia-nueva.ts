@@ -12,6 +12,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 
+import { DireccionResponse } from '../../core/api/models/direccion-response';
 import { EstablecimientoResponse } from '../../core/api/models/establecimiento-response';
 import { SerieResponse } from '../../core/api/models/serie-response';
 import { VentaResponse } from '../../core/api/models/venta-response';
@@ -92,6 +93,8 @@ export class GuiaNueva {
   protected numeroVenta = '';
   protected ubigeoLlegada = '';
   protected direccionLlegada = '';
+  /** Direcciones de entrega del cliente de la venta, para elegir a dónde va. */
+  protected readonly direccionesCliente = signal<DireccionResponse[]>([]);
   protected pesoBrutoKg: number | null = null;
   protected numeroBultos: number | null = null;
   protected conductor = { tipoDocumento: 'DNI' as TipoDocConductor, numeroDocumento: '', nombres: '', apellidos: '', licencia: '' };
@@ -213,6 +216,14 @@ export class GuiaNueva {
     this.cantidadesVenta.set({});
     this.ubigeoLlegada = '';
     this.direccionLlegada = '';
+    this.direccionesCliente.set([]);
+  }
+
+  /** Llena la llegada con una dirección de entrega del cliente. */
+  protected usarDireccion(d: DireccionResponse | null): void {
+    if (!d) return;
+    this.direccionLlegada = d.direccion ?? '';
+    this.ubigeoLlegada = d.ubigeo ?? this.ubigeoLlegada;
   }
 
   protected cambiarCantidadVenta(varianteId: number, cantidad: number | null, maximo: number): void {
@@ -332,13 +343,22 @@ export class GuiaNueva {
       this.numeroVenta = v.numero ?? '';
       this.entregarTodo.set(true);
       this.cantidadesVenta.set({});
-      this.direccionLlegada = v.cliente?.direccion ?? '';
-      this.ubigeoLlegada = '';
+      // La dirección de entrega elegida al vender manda; si no hubo, la del cliente.
+      this.direccionLlegada = v.entregaDireccion ?? v.cliente?.direccion ?? '';
+      this.ubigeoLlegada = v.entregaUbigeo ?? '';
+      this.direccionesCliente.set([]);
       this.elegirSerieDeVenta();
       if (v.cliente?.id) {
-        const cliente = await this.clientesApi.clienteObtener({ id: v.cliente.id }, sinAviso()).catch(() => null);
-        if (cliente?.ubigeo && this.ventaElegida()?.id === v.id) this.ubigeoLlegada = cliente.ubigeo;
-        if (!this.direccionLlegada && cliente?.direccion) this.direccionLlegada = cliente.direccion;
+        const [cliente, direcciones] = await Promise.all([
+          this.clientesApi.clienteObtener({ id: v.cliente.id }, sinAviso()).catch(() => null),
+          this.clientesApi.clienteDirecciones({ id: v.cliente.id }, sinAviso()).catch(() => []),
+        ]);
+        if (this.ventaElegida()?.id !== v.id) return;
+        this.direccionesCliente.set(direcciones);
+        if (!v.entregaDireccion) {
+          if (cliente?.ubigeo) this.ubigeoLlegada = cliente.ubigeo;
+          if (!this.direccionLlegada && cliente?.direccion) this.direccionLlegada = cliente.direccion;
+        }
       }
     } catch (e) {
       this.errorVenta.set(mensajeDeError(e));

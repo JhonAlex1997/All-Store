@@ -119,7 +119,8 @@ public class ProformaService {
         ProformaRequest mismo = new ProformaRequest(proforma.getEstablecimiento().getId(),
                 proforma.getCliente().isGenerico() ? null : proforma.getCliente().getId(), proforma.getObservacion(),
                 proforma.getDetalles().stream().map(d -> new com.allstore.api.venta.dto.VentaItemRequest(
-                        d.getVariante().getId(), d.getCantidad(), d.getDescuento().subtract(d.getDescuentoCampana()))).toList(),
+                        d.getVariante().getId(), d.getCantidad(), d.isGratuito() ? null : d.getDescuento().subtract(d.getDescuentoCampana()),
+                        d.isGratuito())).toList(),
                 proforma.isPorMayorManual() ? Boolean.TRUE : null);
         cotizar(proforma, mismo);
         proformaRepository.flush();
@@ -405,7 +406,7 @@ public class ProformaService {
                     v.getProducto().getNombre(), v.getTalla().getCodigo(), v.getColor().getNombre(), d.getSku(),
                     d.getDescripcion(), d.getCantidad(), d.getPrecioUnitario(), d.getDescuento(), d.getDescuentoCampana(),
                     d.getCampanaId() != null ? campanas.get(d.getCampanaId()) : null, d.getTotal(),
-                    stock.getOrDefault(v.getId(), 0));
+                    stock.getOrDefault(v.getId(), 0), d.isGratuito());
         }).toList();
         return armar(p, hoy, lineas);
     }

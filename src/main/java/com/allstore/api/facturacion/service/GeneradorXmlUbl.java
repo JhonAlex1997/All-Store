@@ -87,6 +87,11 @@ public class GeneradorXmlUbl {
         }
         // Leyenda 1000: importe en letras.
         cbc(raiz, "Note", MontoEnLetras.convertir(c.getTotal())).setAttribute("languageLocaleID", "1000");
+        if (c.getOpGratuitas().signum() > 0) {
+            // Leyenda 1002: el comprobante incluye bienes entregados gratuitamente (bonificaciones).
+            cbc(raiz, "Note", "TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE")
+                    .setAttribute("languageLocaleID", "1002");
+        }
         cbc(raiz, "DocumentCurrencyCode", XmlUbl.MONEDA);
 
         if (formato.esNota()) {
@@ -167,6 +172,10 @@ public class GeneradorXmlUbl {
         if (c.getOpInafectas().signum() > 0) {
             subtotal(total, c.getOpInafectas(), BigDecimal.ZERO, null, null, Tributo.INAFECTO);
         }
+        if (c.getOpGratuitas().signum() > 0) {
+            // Bonificaciones: su valor referencial va aparte (9996) y no suma al total de impuestos ni al importe.
+            subtotal(total, c.getOpGratuitas(), BigDecimal.ZERO, null, null, Tributo.GRATUITO);
+        }
     }
 
     private void totales(Element raiz, Comprobante c, Formato formato) {
@@ -178,6 +187,10 @@ public class GeneradorXmlUbl {
     }
 
     private void linea(Element raiz, ComprobanteDetalle d, int numero, Formato formato) {
+        if (d.isGratuito()) {
+            lineaGratuita(raiz, d, numero, formato);
+            return;
+        }
         Element linea = cac(raiz, formato.linea);
         cbc(linea, "ID", String.valueOf(numero));
         cbc(linea, formato.cantidad, String.valueOf(d.getCantidad()))
@@ -220,6 +233,34 @@ public class GeneradorXmlUbl {
         precio(cac(linea, "Price"), "PriceAmount", valorUnitario);
     }
 
+    /**
+     * Línea gratuita (bonificación): valor referencial como valor de la línea y precio de referencia tipo 02
+     * ("valor referencial unitario en operaciones no onerosas"), precio cobrado cero y tributo 9996 con el
+     * tipo de afectación (31 o 21), sin impuesto a pagar.
+     */
+    private void lineaGratuita(Element raiz, ComprobanteDetalle d, int numero, Formato formato) {
+        Element linea = cac(raiz, formato.linea);
+        cbc(linea, "ID", String.valueOf(numero));
+        cbc(linea, formato.cantidad, String.valueOf(d.getCantidad()))
+                .setAttribute("unitCode", d.getUnidadMedida());
+        monto(linea, "LineExtensionAmount", d.getValorVenta());
+
+        Element precioReferencia = cac(cac(linea, "PricingReference"), "AlternativeConditionPrice");
+        precio(precioReferencia, "PriceAmount", d.getValorVenta().divide(BigDecimal.valueOf(d.getCantidad()), 10, RoundingMode.HALF_UP));
+        cbc(precioReferencia, "PriceTypeCode", "02");
+
+        Element impuesto = cac(linea, "TaxTotal");
+        monto(impuesto, "TaxAmount", BigDecimal.ZERO);
+        subtotal(impuesto, d.getValorVenta(), BigDecimal.ZERO, BigDecimal.ZERO, d.getTipoAfectacionIgv(), Tributo.GRATUITO);
+
+        Element item = cac(linea, "Item");
+        cbc(item, "Description", d.getDescripcion());
+        if (d.getSku() != null) {
+            cbc(cac(item, "SellersItemIdentification"), "ID", d.getSku());
+        }
+        precio(cac(linea, "Price"), "PriceAmount", BigDecimal.ZERO);
+    }
+
     /** Descuento de la línea, sin IGV (código 00: descuento que afecta la base imponible). */
     private void descuento(Element linea, BigDecimal descuento, BigDecimal valorBruto) {
         Element cargo = cac(linea, "AllowanceCharge");
@@ -253,7 +294,8 @@ public class GeneradorXmlUbl {
     private enum Tributo {
         IGV("1000", "IGV", "VAT"),
         EXONERADO("9997", "EXO", "VAT"),
-        INAFECTO("9998", "INA", "FRE");
+        INAFECTO("9998", "INA", "FRE"),
+        GRATUITO("9996", "GRA", "FRE");
 
         final String codigo;
         final String nombre;

@@ -26,6 +26,7 @@ import { FechaLimaPipe } from '../../shared/formato/fecha-lima.pipe';
 import { SolesPipe } from '../../shared/formato/soles.pipe';
 import { esRucValido } from '../../shared/sunat/ruc';
 import { etiquetaDocumento } from '../../shared/ventas/etiquetas-venta';
+import { DireccionesCliente } from './direcciones-cliente';
 
 export type TipoDocumento = NonNullable<ClienteResponse['tipoDocumento']>;
 
@@ -50,7 +51,7 @@ const sinAviso = () => new HttpContext().set(SIN_AVISO, true);
 @Component({
   selector: 'as-clientes-pagina',
   imports: [FormsModule, RouterLink, ButtonModule, DialogModule, InputTextModule, SelectModule, TableModule, TagModule,
-    ToggleSwitchModule, TooltipModule, FechaLimaPipe, SolesPipe],
+    ToggleSwitchModule, TooltipModule, FechaLimaPipe, SolesPipe, DireccionesCliente],
   templateUrl: './clientes-pagina.html',
   styleUrl: './clientes-pagina.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

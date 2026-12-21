@@ -5,6 +5,8 @@
  *   lo marca;
  * - la campaña se aplica sobre el precio que corresponde solo si lo deja más barato (no se acumula con
  *   el por mayor: gana el mejor precio).
+ * - una prenda de regalo (bonificación) no se cobra ni cuenta para el por mayor; va a su precio de lista
+ *   como valor referencial.
  * Se trabaja en céntimos para no arrastrar errores de punto flotante.
  */
 
@@ -22,6 +24,8 @@ export interface LineaCarrito {
   campana: string | null;
   stock: number;
   cantidad: number;
+  /** Va de regalo: no se cobra. */
+  regalo?: boolean;
 }
 
 export interface LineaCalculada extends LineaCarrito {
@@ -36,7 +40,12 @@ export interface LineaCalculada extends LineaCarrito {
 
 export interface TotalesCarrito {
   lineas: LineaCalculada[];
+  /** Prendas que se cobran (sin los regalos). */
   prendas: number;
+  /** Prendas de regalo. */
+  regalos: number;
+  /** Valor a precio de lista de los regalos (no se cobra). */
+  valorRegalos: number;
   porMayor: boolean;
   /** El por mayor salió por la cantidad (no porque el cajero lo marcó). */
   porMayorPorCantidad: boolean;
@@ -53,12 +62,20 @@ export const soles = (cent: number): number => cent / 100;
 export const redondear = (monto: number | null | undefined): number => soles(centimos(monto ?? 0));
 
 export function calcular(lineas: LineaCarrito[], minimoPorMayor: number, porMayorManual: boolean): TotalesCarrito {
-  const prendas = lineas.reduce((s, l) => s + l.cantidad, 0);
+  const prendas = lineas.filter((l) => !l.regalo).reduce((s, l) => s + l.cantidad, 0);
+  let regalos = 0;
+  let valorRegalos = 0;
   const porCantidad = prendas >= minimoPorMayor;
   const porMayor = porCantidad || porMayorManual;
   let subtotal = 0;
   let total = 0;
   const calculadas = lineas.map((l) => {
+    if (l.regalo) {
+      const precio = centimos(l.precio);
+      regalos += l.cantidad;
+      valorRegalos += precio * l.cantidad;
+      return { ...l, precioLista: soles(precio), precioFinal: 0, conCampana: false, importe: 0, ahorro: 0 };
+    }
     const lista = centimos(porMayor ? l.precioPorMayor : l.precio);
     const campana = l.precioCampana != null ? centimos(l.precioCampana) : null;
     const conCampana = campana != null && campana < lista;
@@ -77,6 +94,8 @@ export function calcular(lineas: LineaCarrito[], minimoPorMayor: number, porMayo
   return {
     lineas: calculadas,
     prendas,
+    regalos,
+    valorRegalos: soles(valorRegalos),
     porMayor,
     porMayorPorCantidad: porCantidad,
     faltanParaPorMayor: Math.max(0, minimoPorMayor - prendas),

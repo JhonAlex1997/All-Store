@@ -13,6 +13,7 @@ public enum AccionBitacora {
     COMPROBANTE_REEMITIDO("Reemitió un comprobante rechazado por SUNAT"),
     NOTA_CREDITO_EMITIDA("Emitió una nota de crédito (devolución)"),
     DESCUENTO_EN_VENTA("Vendió con descuento"),
+    REGALO_EN_VENTA("Dio prendas de regalo (bonificación)"),
     POR_MAYOR_MANUAL("Dio precio por mayor sin llegar al mínimo"),
     XML_REGENERADO("Regeneró el XML de un comprobante"),
 

@@ -3,6 +3,7 @@ import { computed, effect, inject, Injectable, signal } from '@angular/core';
 
 import { CajaResponse } from '../../core/api/models/caja-response';
 import { ClienteResponse } from '../../core/api/models/cliente-response';
+import { DireccionResponse } from '../../core/api/models/direccion-response';
 import { ProductoCajaResponse } from '../../core/api/models/producto-caja-response';
 import { ProformaResponse } from '../../core/api/models/proforma-response';
 import { SeparacionResponse } from '../../core/api/models/separacion-response';
@@ -54,6 +55,7 @@ interface CarritoGuardado {
   separacion?: SeparacionEnCaja | null;
   cliente?: ClienteResponse | null;
   vendedorId?: number | null;
+  direccionEntregaId?: number | null;
 }
 
 /**
@@ -87,6 +89,10 @@ export class CajaStore {
   readonly vendedorId = signal<number | null>(this.guardado?.lineas?.length ? this.guardado.vendedorId ?? null : null);
   /** null = "Clientes varios". Se recupera con la venta a medias: una proforma se cobra a su cliente. */
   readonly cliente = signal<ClienteResponse | null>(this.guardado?.lineas?.length ? this.guardado.cliente ?? null : null);
+  /** Dónde se entrega: una dirección del cliente; null = lo recoge en tienda. */
+  readonly direccionEntregaId = signal<number | null>(this.guardado?.lineas?.length ? this.guardado.direccionEntregaId ?? null : null);
+  /** Direcciones de entrega del cliente elegido. */
+  readonly direcciones = signal<DireccionResponse[]>([]);
   readonly proforma = signal<ProformaEnCaja | null>(this.guardado?.lineas?.length ? this.guardado.proforma ?? null : null);
   readonly separacion = signal<SeparacionEnCaja | null>(this.guardado?.lineas?.length ? this.guardado.separacion ?? null : null);
   /** Cobrando una proforma o entregando una separación: sus prendas y precios no se cambian en la caja. */
@@ -129,6 +135,7 @@ export class CajaStore {
         separacion: this.separacion(),
         cliente: this.cliente(),
         vendedorId: this.vendedorId(),
+        direccionEntregaId: this.direccionEntregaId(),
       };
       try {
         sessionStorage.setItem(CLAVE_CARRITO, JSON.stringify(datos));
@@ -136,6 +143,21 @@ export class CajaStore {
         // sin almacenamiento: el carrito vive solo en memoria
       }
     });
+    // Al cambiar de cliente se cargan sus direcciones; la elegida solo sigue si es de él.
+    effect(() => void this.cargarDirecciones(this.cliente()?.id ?? null));
+  }
+
+  private async cargarDirecciones(clienteId: number | null): Promise<void> {
+    const direcciones = clienteId ? await this.clienteApi.clienteDirecciones({ id: clienteId }, sinAviso()).catch(() => []) : [];
+    if (clienteId !== (this.cliente()?.id ?? null)) return;
+    this.direcciones.set(direcciones);
+    if (!direcciones.some((d) => d.id === this.direccionEntregaId())) this.direccionEntregaId.set(null);
+  }
+
+  /** Marca o desmarca una prenda como regalo (bonificación: no se cobra). */
+  alternarRegalo(varianteId: number): void {
+    if (this.carritoFijo()) return;
+    this.lineas.update((ls) => ls.map((l) => (l.varianteId === varianteId ? { ...l, regalo: !l.regalo } : l)));
   }
 
   /** Carga la caja abierta del usuario (si tiene) y los datos que usa la venta. */
@@ -262,6 +284,7 @@ export class CajaStore {
     this.proforma.set(null);
     this.separacion.set(null);
     this.vendedorId.set(null);
+    this.direccionEntregaId.set(null);
     this.lineas.set([]);
     this.porMayorManual.set(false);
     this.cliente.set(null);
@@ -273,6 +296,7 @@ export class CajaStore {
 interface LineaConPrecioFijo {
   varianteId?: number; productoId?: number; modelo?: string; codigoModelo?: string; sku?: string; talla?: string;
   color?: string; precioUnitario?: number; cantidad?: number; descuento?: number; campana?: string; total?: number;
+  regalo?: boolean;
 }
 
 /**
@@ -297,6 +321,7 @@ function lineaCotizada(l: LineaConPrecioFijo, stock: number): LineaCarrito {
     campana: conDescuento ? (l.campana ?? 'Descuento') : null,
     stock,
     cantidad,
+    regalo: !!l.regalo,
   };
 }
 

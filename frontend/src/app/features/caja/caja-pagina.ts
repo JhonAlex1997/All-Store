@@ -214,7 +214,7 @@ export class CajaPagina implements OnInit {
     const body = {
       establecimientoId: local,
       clienteId: this.store.cliente()?.id,
-      items: this.store.lineas().map((l) => ({ varianteId: l.varianteId, cantidad: l.cantidad })),
+      items: this.store.lineas().map((l) => ({ varianteId: l.varianteId, cantidad: l.cantidad, regalo: l.regalo || undefined })),
       porMayor: this.store.porMayorManual() || undefined,
     };
     this.guardandoProforma.set(true);

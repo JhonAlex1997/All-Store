@@ -5,6 +5,9 @@ import org.springframework.http.HttpHeaders;
 import com.allstore.api.cliente.dto.ClienteRequest;
 import com.allstore.api.cliente.dto.ClienteResponse;
 import com.allstore.api.cliente.dto.ConsultaDocumentoResponse;
+import com.allstore.api.cliente.dto.DireccionRequest;
+import com.allstore.api.cliente.dto.DireccionResponse;
+import com.allstore.api.cliente.service.DireccionService;
 import com.allstore.api.cliente.entity.TipoDocumentoIdentidad;
 import com.allstore.api.cliente.service.ClienteService;
 import com.allstore.api.cliente.service.ConsultaDocumentoService;
@@ -18,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,6 +33,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/clientes")
 @RequiredArgsConstructor
@@ -37,6 +43,7 @@ public class ClienteController {
     private final UnaVez unaVez;
     private final ClienteService clienteService;
     private final ConsultaDocumentoService consultaDocumentoService;
+    private final DireccionService direccionService;
 
     /** Ej: GET /api/clientes?busqueda=perez&tipoDocumento=DNI */
     @GetMapping
@@ -86,5 +93,33 @@ public class ClienteController {
     public ClienteResponse actualizar(@PathVariable Long id, @Valid @RequestBody ClienteRequest request,
                               @RequestHeader(name = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
         return clienteService.actualizar(id, request, Versiones.deIfMatch(ifMatch));
+    }
+
+    // ---------- Direcciones de entrega ----------
+
+    @GetMapping("/{id}/direcciones")
+    public List<DireccionResponse> direcciones(@PathVariable Long id) {
+        return direccionService.listar(id);
+    }
+
+    @PostMapping("/{id}/direcciones")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DireccionResponse crearDireccion(@PathVariable Long id, @Valid @RequestBody DireccionRequest request,
+        @RequestHeader(name = SolicitudIdempotente.CABECERA, required = false) String clave) {
+        return unaVez.ejecutar(clave, "crear-direccion-" + id, DireccionResponse.class,
+                () -> direccionService.crear(id, request), request);
+    }
+
+    @PutMapping("/{id}/direcciones/{direccionId}")
+    public DireccionResponse actualizarDireccion(@PathVariable Long id, @PathVariable Long direccionId,
+                                                 @Valid @RequestBody DireccionRequest request,
+                                                 @RequestHeader(name = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
+        return direccionService.actualizar(id, direccionId, request, Versiones.deIfMatch(ifMatch));
+    }
+
+    @DeleteMapping("/{id}/direcciones/{direccionId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void quitarDireccion(@PathVariable Long id, @PathVariable Long direccionId) {
+        direccionService.quitar(id, direccionId);
     }
 }

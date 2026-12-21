@@ -189,6 +189,14 @@ public class NotaCreditoService {
     /** Línea devuelta: mismo precio, descuento proporcional a la cantidad y su IGV recalculado. */
     private static ComprobanteDetalle devolver(ComprobanteDetalle vendida, int cantidad) {
         ComprobanteDetalle linea = vendida.copiar();
+        if (vendida.isGratuito()) {
+            // Un regalo devuelto sigue siendo gratuito: no se reembolsa nada, solo su valor referencial.
+            BigDecimal valor = vendida.getValorVenta().multiply(BigDecimal.valueOf(cantidad))
+                    .divide(BigDecimal.valueOf(vendida.getCantidad()), 2, RoundingMode.HALF_UP);
+            linea.setCantidad(cantidad);
+            linea.setValorVenta(valor);
+            return linea;
+        }
         BigDecimal descuento = vendida.getDescuento()
                 .multiply(BigDecimal.valueOf(cantidad))
                 .divide(BigDecimal.valueOf(vendida.getCantidad()), 2, RoundingMode.HALF_UP);

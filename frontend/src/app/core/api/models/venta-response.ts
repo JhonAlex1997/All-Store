@@ -16,6 +16,8 @@ export interface VentaResponse {
   convertidoEn?: string;
   correoEntrega?: string;
   detalles?: Array<VentaResponseDetalle>;
+  entregaDireccion?: string;
+  entregaUbigeo?: string;
   establecimiento?: string;
   establecimientoId?: number;
   estado?: 'EMITIDO' | 'ANULADO' | 'CONVERTIDO' | 'REEMPLAZADO';
@@ -31,6 +33,7 @@ export interface VentaResponse {
   numero?: string;
   observacion?: string;
   opExoneradas?: number;
+  opGratuitas?: number;
   opGravadas?: number;
   opInafectas?: number;
   pagos?: Array<VentaResponsePago>;

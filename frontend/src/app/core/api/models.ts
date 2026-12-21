@@ -44,6 +44,8 @@ export type { ConteoResponseLinea } from './models/conteo-response-linea';
 export type { ConvertirVentaRequest } from './models/convertir-venta-request';
 export type { CostoRequest } from './models/costo-request';
 export type { CostoResponse } from './models/costo-response';
+export type { DireccionRequest } from './models/direccion-request';
+export type { DireccionResponse } from './models/direccion-response';
 export type { EmpresaRequest } from './models/empresa-request';
 export type { EmpresaResponse } from './models/empresa-response';
 export type { EntregaResponse } from './models/entrega-response';

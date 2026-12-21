@@ -77,7 +77,12 @@ public record VentaResponse(
         SunatInfo sunat,
         BajaSunatInfo bajaSunat,
         String whatsappEntrega,
-        String correoEntrega
+        String correoEntrega,
+        /** Valor referencial (sin IGV) de las prendas de regalo; no suma al total. */
+        BigDecimal opGratuitas,
+        /** A dónde se entrega lo vendido; null = lo recoge en tienda. */
+        String entregaDireccion,
+        String entregaUbigeo
 ) {
     /** Datos del cliente tal como quedaron en el comprobante. */
     @Schema(name = "VentaResponseCliente")
@@ -88,16 +93,17 @@ public record VentaResponse(
      * varianteId y sku son null en las líneas de concepto de una nota de débito.
      *
      * @param descuentoCampana parte del descuento que dio una campaña de promoción (campanaId)
+     * @param gratuito         prenda de regalo (bonificación): total cero y valorVenta = valor referencial
      */
     @Schema(name = "VentaResponseDetalle")
     public record Detalle(int item, Long varianteId, String sku, String descripcion, String unidadMedida,
                           String tipoAfectacionIgv, int cantidad, BigDecimal precioUnitario, BigDecimal descuento,
                           BigDecimal valorVenta, BigDecimal igv, BigDecimal total, Long campanaId,
-                          BigDecimal descuentoCampana) {
+                          BigDecimal descuentoCampana, boolean gratuito) {
         static Detalle from(ComprobanteDetalle d) {
             return new Detalle(d.getItem(), d.getVariante() == null ? null : d.getVariante().getId(), d.getSku(), d.getDescripcion(), d.getUnidadMedida(),
                     d.getTipoAfectacionIgv(), d.getCantidad(), d.getPrecioUnitario(), d.getDescuento(),
-                    d.getValorVenta(), d.getIgv(), d.getTotal(), d.getCampanaId(), d.getDescuentoCampana());
+                    d.getValorVenta(), d.getIgv(), d.getTotal(), d.getCampanaId(), d.getDescuentoCampana(), d.isGratuito());
         }
     }
 
@@ -153,7 +159,10 @@ public record VentaResponse(
                 sunat,
                 bajaSunat,
                 c.getWhatsappEntrega(),
-                c.getCorreoEntrega()
+                c.getCorreoEntrega(),
+                c.getOpGratuitas(),
+                c.getEntregaDireccion(),
+                c.getEntregaUbigeo()
         );
     }
 }

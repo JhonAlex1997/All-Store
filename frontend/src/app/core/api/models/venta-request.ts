@@ -6,6 +6,7 @@ import { VentaItemRequest } from '../models/venta-item-request';
 export interface VentaRequest {
   clienteId?: number;
   correo?: string;
+  direccionEntregaId?: number;
   items: Array<VentaItemRequest>;
   observacion?: string;
   pagos: Array<PagoRequest>;

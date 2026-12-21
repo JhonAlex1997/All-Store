@@ -8,6 +8,7 @@ import com.allstore.api.caja.service.CajaService;
 import com.allstore.api.cliente.entity.Cliente;
 import com.allstore.api.cliente.entity.TipoDocumentoIdentidad;
 import com.allstore.api.cliente.service.ClienteService;
+import com.allstore.api.cliente.service.DireccionService;
 import com.allstore.api.common.exception.BusinessException;
 import com.allstore.api.common.idempotencia.SolicitudIdempotente;
 import com.allstore.api.common.validacion.Celular;
@@ -77,6 +78,7 @@ public class VentaService {
     private final Bitacora bitacora;
     private final CampanaService campanaService;
     private final VendedorService vendedorService;
+    private final DireccionService direccionService;
 
     // ---------- Emitir ----------
 
@@ -165,6 +167,12 @@ public class VentaService {
         } else if (separacion != null) {
             comprobante.setVendedor(separacion.getVendedor());
         }
+        if (request.direccionEntregaId() != null) {
+            if (cliente.isGenerico()) {
+                throw new BusinessException("Para entregar en una dirección identifica al cliente");
+            }
+            comprobante.asignarEntrega(direccionService.paraVenta(cliente.getId(), request.direccionEntregaId()));
+        }
         comprobante.setObservacion(limpiar(request.observacion()));
         if (StringUtils.hasText(request.whatsapp())) {
             comprobante.setWhatsappEntrega(Celular.paraWhatsapp(request.whatsapp()));
@@ -229,6 +237,14 @@ public class VentaService {
                     String.join(", ", venta.getDetalles().stream().filter(d -> d.getDescuentoManual().signum() > 0)
                             .map(d -> d.getSku() + " x" + d.getCantidad() + ": -S/ " + d.getDescuentoManual()).toList()));
         }
+        List<ComprobanteDetalle> regalos = venta.getDetalles().stream().filter(ComprobanteDetalle::isGratuito).toList();
+        if (!regalos.isEmpty()) {
+            BigDecimal valor = regalos.stream().map(d -> d.getPrecioUnitario().multiply(BigDecimal.valueOf(d.getCantidad())))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            bitacora.registrar(AccionBitacora.REGALO_EN_VENTA, "COMPROBANTE", venta.getId(), "Dio de regalo en " + documento
+                            + " prendas por S/ " + valor + " a precio de lista (total cobrado S/ " + venta.getTotal() + ")",
+                    String.join(", ", regalos.stream().map(d -> d.getSku() + " x" + d.getCantidad()).toList()));
+        }
         if (venta.isPorMayorManual()) {
             int prendas = venta.getDetalles().stream().mapToInt(ComprobanteDetalle::getCantidad).sum();
             bitacora.registrar(AccionBitacora.POR_MAYOR_MANUAL, "COMPROBANTE", venta.getId(), "Dio precio por mayor en "
@@ -285,6 +301,7 @@ public class VentaService {
         nuevo.setCorreoEntrega(nota.getCorreoEntrega());
         nuevo.setComprobanteOrigen(nota);
         nuevo.setVendedor(nota.getVendedor());
+        nuevo.copiarEntregaDe(nota);
         nuevo.setPorMayor(nota.isPorMayor());
         nuevo.setPorMayorManual(nota.isPorMayorManual());
         nota.getDetalles().forEach(d -> nuevo.agregarDetalle(d.copiar()));
@@ -375,6 +392,7 @@ public class VentaService {
         nuevo.setEstablecimiento(rechazado.getEstablecimiento());
         nuevo.setComprobanteOrigen(rechazado.getComprobanteOrigen());
         nuevo.setVendedor(rechazado.getVendedor());
+        nuevo.copiarEntregaDe(rechazado);
         nuevo.setReemplazaA(rechazado);
         nuevo.setObservacion(rechazado.getObservacion());
         nuevo.setWhatsappEntrega(rechazado.getWhatsappEntrega());
@@ -443,7 +461,8 @@ public class VentaService {
      * talla o color), o si el cajero lo marca aunque sean menos (queda registrado como manual).
      */
     private void aplicarPrecioPorMayor(Comprobante comprobante, List<VentaItemRequest> items, Boolean porMayor) {
-        int prendas = items.stream().mapToInt(VentaItemRequest::cantidad).sum();
+        // Las prendas de regalo no cuentan para el mínimo del precio por mayor.
+        int prendas = items.stream().filter(i -> !i.esRegalo()).mapToInt(VentaItemRequest::cantidad).sum();
         int minimo = empresaService.buscarEntidad().map(Empresa::getMinimoPrendasPorMayor).orElse(Empresa.MINIMO_PRENDAS_POR_MAYOR);
         boolean porCantidad = prendas >= minimo;
         boolean marcado = Boolean.TRUE.equals(porMayor);
@@ -461,7 +480,8 @@ public class VentaService {
         Set<Long> vistas = new HashSet<>();
         items.forEach(i -> {
             if (!vistas.add(i.varianteId())) {
-                throw new BusinessException("Una prenda aparece más de una vez; suma las cantidades en una sola línea");
+                throw new BusinessException("Una prenda aparece más de una vez; suma las cantidades en una sola línea "
+                        + "(una misma prenda no puede ir pagada y de regalo: para eso dale un descuento)");
             }
         });
         Map<Long, ProductoVariante> variantes = productoService.obtenerVariantes(vistas);
@@ -471,6 +491,10 @@ public class VentaService {
             ProductoVariante variante = variantes.get(item.varianteId());
             if (!variante.isActivo() || !variante.getProducto().isActivo()) {
                 throw new BusinessException("La prenda " + variante.getSku() + " está inactiva y no se puede vender");
+            }
+            if (item.esRegalo()) {
+                comprobante.agregarDetalle(regalo(variante, item));
+                continue;
             }
             BigDecimal precio = comprobante.isPorMayor() ? variante.getPrecioPorMayorEfectivo() : variante.getPrecioEfectivo();
             BigDecimal descuentoCampana = BigDecimal.ZERO;
@@ -504,6 +528,33 @@ public class VentaService {
             detalle.setTotal(calculo.total());
             comprobante.agregarDetalle(detalle);
         }
+    }
+
+    /**
+     * Prenda de regalo (bonificación): operación gratuita a su precio de lista como valor referencial, sin
+     * descuentos ni campañas (no se cobra nada).
+     */
+    private static ComprobanteDetalle regalo(ProductoVariante variante, VentaItemRequest item) {
+        if (item.descuento() != null && item.descuento().signum() > 0) {
+            throw new BusinessException("La prenda de regalo " + variante.getSku() + " no lleva descuento: ya no se cobra");
+        }
+        String afectacionProducto = variante.getProducto().getTipoAfectacionIgv();
+        BigDecimal precio = variante.getPrecioEfectivo();
+        CalculoIgv.Linea calculo = CalculoIgv.gratuita(item.cantidad(), precio, afectacionProducto);
+        ComprobanteDetalle detalle = new ComprobanteDetalle();
+        detalle.setVariante(variante);
+        detalle.setSku(variante.getSku());
+        detalle.setDescripcion(variante.getDescripcion());
+        detalle.setUnidadMedida(variante.getProducto().getUnidadMedida());
+        detalle.setTipoAfectacionIgv(CalculoIgv.afectacionBonificacion(afectacionProducto));
+        detalle.setCantidad(item.cantidad());
+        detalle.setPrecioUnitario(precio);
+        detalle.setDescuento(BigDecimal.ZERO.setScale(2));
+        detalle.setDescuentoCampana(BigDecimal.ZERO.setScale(2));
+        detalle.setValorVenta(calculo.valorVenta());
+        detalle.setIgv(calculo.igv());
+        detalle.setTotal(calculo.total());
+        return detalle;
     }
 
     /**

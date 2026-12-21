@@ -85,7 +85,7 @@ public class ImpresionService {
                 cliente,
                 null,
                 p.lineas().stream().map(l -> new DatosImpresion.Linea(l.cantidad(), "UND", l.sku(), l.descripcion(),
-                        l.precioUnitario(), l.descuento(), l.total())).toList(),
+                        l.precioUnitario(), l.descuento(), l.total(), l.regalo())).toList(),
                 p.opGravadas(),
                 p.opExoneradas(),
                 p.opInafectas(),
@@ -133,7 +133,7 @@ public class ImpresionService {
                 cliente,
                 null,
                 sp.lineas().stream().map(l -> new DatosImpresion.Linea(l.cantidad(), "UND", l.sku(), l.descripcion(),
-                        l.precioUnitario(), l.descuento(), l.total())).toList(),
+                        l.precioUnitario(), l.descuento(), l.total(), l.regalo())).toList(),
                 sp.opGravadas(),
                 sp.opExoneradas(),
                 sp.opInafectas(),
@@ -244,7 +244,7 @@ public class ImpresionService {
                 cliente(v),
                 referencia(v),
                 v.detalles().stream().map(d -> new DatosImpresion.Linea(d.cantidad(), unidad(d.unidadMedida()), d.sku(),
-                        d.descripcion(), d.precioUnitario(), d.descuento(), d.total())).toList(),
+                        d.descripcion(), d.precioUnitario(), d.descuento(), d.total(), d.gratuito())).toList(),
                 v.opGravadas(),
                 v.opExoneradas(),
                 v.opInafectas(),
@@ -260,8 +260,9 @@ public class ImpresionService {
                 v.observacion(),
                 null,
                 empresa.getAnchoTicket(),
-                empresa.getMensajeTicket()
-        , null);
+                empresa.getMensajeTicket(),
+                null,
+                v.opGratuitas());
     }
 
     /** En las notas: el comprobante que modifican y el motivo con su código de SUNAT. */
@@ -306,7 +307,9 @@ public class ImpresionService {
         if (tipo == TipoDocumentoIdentidad.SIN_DOCUMENTO) {
             return new DatosImpresion.Cliente(null, null, c.nombre(), null);
         }
-        return new DatosImpresion.Cliente(tipo.getDescripcion(), c.numeroDocumento(), c.nombre(), c.direccion());
+        return new DatosImpresion.Cliente(tipo.getDescripcion(), c.numeroDocumento(), c.nombre(), c.direccion(),
+                v.entregaDireccion() == null ? null
+                        : v.entregaDireccion() + (v.entregaUbigeo() != null ? " (ubigeo " + v.entregaUbigeo() + ")" : ""));
     }
 
     static String titulo(TipoComprobante tipo) {

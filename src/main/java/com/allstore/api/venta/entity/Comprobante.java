@@ -76,6 +76,13 @@ public class Comprobante extends BaseEntity {
     @Column(name = "cliente_direccion", length = 250, updatable = false)
     private String clienteDireccion;
 
+    /** A dónde se lleva lo vendido: copia de una dirección de entrega del cliente; null = lo recoge. */
+    @Column(name = "entrega_direccion", length = 250, updatable = false)
+    private String entregaDireccion;
+
+    @Column(name = "entrega_ubigeo", length = 6, updatable = false)
+    private String entregaUbigeo;
+
     @Column(name = "fecha_emision", nullable = false, updatable = false)
     private OffsetDateTime fechaEmision;
 
@@ -84,6 +91,10 @@ public class Comprobante extends BaseEntity {
 
     @Column(name = "op_gravadas", nullable = false, precision = 12, scale = 2)
     private BigDecimal opGravadas = BigDecimal.ZERO;
+
+    /** Valor referencial (sin IGV) de las bonificaciones: no suma al total. */
+    @Column(name = "op_gratuitas", nullable = false, precision = 12, scale = 2)
+    private BigDecimal opGratuitas = BigDecimal.ZERO;
 
     @Column(name = "op_exoneradas", nullable = false, precision = 12, scale = 2)
     private BigDecimal opExoneradas = BigDecimal.ZERO;
@@ -220,6 +231,18 @@ public class Comprobante extends BaseEntity {
         this.clienteDireccion = origen.clienteDireccion;
     }
 
+    /** Dirección de entrega elegida en la venta. */
+    public void asignarEntrega(com.allstore.api.cliente.entity.ClienteDireccion d) {
+        this.entregaDireccion = d.getDireccion();
+        this.entregaUbigeo = d.getUbigeo();
+    }
+
+    /** Misma entrega que otro comprobante (la boleta de una nota de venta, la reemisión de un rechazado). */
+    public void copiarEntregaDe(Comprobante origen) {
+        this.entregaDireccion = origen.entregaDireccion;
+        this.entregaUbigeo = origen.entregaUbigeo;
+    }
+
     /** Totales del comprobante = suma de sus líneas, separando la base por tipo de afectación. */
     public void recalcularTotales() {
         opGravadas = BigDecimal.ZERO;
@@ -228,7 +251,13 @@ public class Comprobante extends BaseEntity {
         totalDescuento = BigDecimal.ZERO;
         totalIgv = BigDecimal.ZERO;
         total = BigDecimal.ZERO;
+        opGratuitas = BigDecimal.ZERO;
         for (ComprobanteDetalle d : detalles) {
+            if (d.isGratuito()) {
+                // No se cobra: solo su valor referencial, aparte de las operaciones que suman al total.
+                opGratuitas = opGratuitas.add(d.getValorVenta());
+                continue;
+            }
             switch (d.getTipoAfectacionIgv().charAt(0)) {
                 case '1' -> opGravadas = opGravadas.add(d.getValorVenta());
                 case '2' -> opExoneradas = opExoneradas.add(d.getValorVenta());

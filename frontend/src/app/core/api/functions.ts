@@ -141,10 +141,18 @@ export type { ClienteObtener$Params as ClienteObtener$Params } from './fn/client
 export { clienteObtener as clienteObtener } from './fn/cliente-controller/cliente-obtener';
 export type { ClienteActualizar$Params as ClienteActualizar$Params } from './fn/cliente-controller/cliente-actualizar';
 export { clienteActualizar as clienteActualizar } from './fn/cliente-controller/cliente-actualizar';
+export type { ClienteActualizarDireccion$Params as ClienteActualizarDireccion$Params } from './fn/cliente-controller/cliente-actualizar-direccion';
+export { clienteActualizarDireccion as clienteActualizarDireccion } from './fn/cliente-controller/cliente-actualizar-direccion';
+export type { ClienteQuitarDireccion$Params as ClienteQuitarDireccion$Params } from './fn/cliente-controller/cliente-quitar-direccion';
+export { clienteQuitarDireccion as clienteQuitarDireccion } from './fn/cliente-controller/cliente-quitar-direccion';
 export type { ClienteListar$Params as ClienteListar$Params } from './fn/cliente-controller/cliente-listar';
 export { clienteListar as clienteListar } from './fn/cliente-controller/cliente-listar';
 export type { ClienteCrear$Params as ClienteCrear$Params } from './fn/cliente-controller/cliente-crear';
 export { clienteCrear as clienteCrear } from './fn/cliente-controller/cliente-crear';
+export type { ClienteDirecciones$Params as ClienteDirecciones$Params } from './fn/cliente-controller/cliente-direcciones';
+export { clienteDirecciones as clienteDirecciones } from './fn/cliente-controller/cliente-direcciones';
+export type { ClienteCrearDireccion$Params as ClienteCrearDireccion$Params } from './fn/cliente-controller/cliente-crear-direccion';
+export { clienteCrearDireccion as clienteCrearDireccion } from './fn/cliente-controller/cliente-crear-direccion';
 export type { ClienteObtenerGenerico$Params as ClienteObtenerGenerico$Params } from './fn/cliente-controller/cliente-obtener-generico';
 export { clienteObtenerGenerico as clienteObtenerGenerico } from './fn/cliente-controller/cliente-obtener-generico';
 export type { ClienteBuscarPorDocumento$Params as ClienteBuscarPorDocumento$Params } from './fn/cliente-controller/cliente-buscar-por-documento';

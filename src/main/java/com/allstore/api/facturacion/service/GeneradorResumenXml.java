@@ -96,10 +96,11 @@ public class GeneradorResumenXml {
         }
         cbc(cac(linea, "Status"), "ConditionCode", ESTADO_ANULADO);
         sac(linea, "TotalAmount", dosDecimales(c.getTotal())).setAttribute("currencyID", XmlUbl.MONEDA);
-        // Base por tipo de operación: 01 gravada, 02 exonerada, 03 inafecta.
+        // Base por tipo de operación: 01 gravada, 02 exonerada, 03 inafecta, 05 gratuita (bonificaciones).
         pago(linea, c.getOpGravadas(), "01");
         pago(linea, c.getOpExoneradas(), "02");
         pago(linea, c.getOpInafectas(), "03");
+        pago(linea, c.getOpGratuitas(), "05");
 
         Element impuestos = cac(linea, "TaxTotal");
         monto(impuestos, "TaxAmount", c.getTotalIgv());

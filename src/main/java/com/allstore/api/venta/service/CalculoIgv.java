@@ -31,6 +31,32 @@ public final class CalculoIgv {
     }
 
     /**
+     * Catálogo 07 de una prenda que se regala como bonificación: 31 "Inafecto - Retiro por bonificación"
+     * (una bonificación usual y general no es venta para el IGV) o 21 si la prenda es exonerada.
+     */
+    public static String afectacionBonificacion(String afectacionProducto) {
+        return afectacionProducto.charAt(0) == '2' ? "21" : "31";
+    }
+
+    /** Operación gratuita (Catálogo 07): retiros 11-16, exonerado 21, inafectos 31-36. */
+    public static boolean esGratuita(String afectacion) {
+        return switch (afectacion) {
+            case "11", "12", "13", "14", "15", "16", "21", "31", "32", "33", "34", "35", "36" -> true;
+            default -> false;
+        };
+    }
+
+    /**
+     * Línea gratuita: no se cobra (total e IGV cero) y lleva su valor de venta referencial, el que tendría
+     * vendida al precio de lista (sin IGV si la prenda es gravada), que es lo que SUNAT recibe.
+     */
+    public static Linea gratuita(int cantidad, BigDecimal precioUnitario, String afectacionProducto) {
+        Linea referencial = calcular(cantidad, precioUnitario, BigDecimal.ZERO, afectacionProducto);
+        BigDecimal cero = BigDecimal.ZERO.setScale(2);
+        return new Linea(cero, referencial.valorVenta(), cero);
+    }
+
+    /**
      * @param precioUnitario precio con IGV
      * @param descuento      descuento total de la línea, con IGV
      * @param afectacion     código del Catálogo 07: "10" gravado; otros (exonerado, inafecto) sin IGV

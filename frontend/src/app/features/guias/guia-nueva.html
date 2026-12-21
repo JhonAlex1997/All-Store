@@ -59,6 +59,15 @@
           @if (serieDeOtroLocal()) {
             <small class="as-error">La venta se hizo en {{ v.establecimiento }}: elige una serie de guía de ese local.</small>
           }
+          @if (direccionesCliente().length) {
+            <p-select [options]="direccionesCliente()" (onChange)="usarDireccion($event.value)" optionLabel="nombre"
+                      placeholder="Usar una dirección de entrega del cliente" styleClass="direcciones-cliente"
+                      ariaLabel="Direcciones de entrega del cliente" appendTo="body" fluid>
+              <ng-template #item let-d>
+                <div class="opcion-direccion"><b>{{ d.nombre }}</b><small>{{ d.direccion }}</small></div>
+              </ng-template>
+            </p-select>
+          }
           <div class="as-rejilla llegada">
             <div class="as-campo">
               <label for="g-ubigeo">Ubigeo de llegada</label>

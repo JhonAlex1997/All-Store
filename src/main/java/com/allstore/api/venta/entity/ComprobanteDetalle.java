@@ -67,7 +67,7 @@ public class ComprobanteDetalle {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal descuento;
 
-    /** Base imponible (sin IGV). */
+    /** Base imponible (sin IGV). En una línea gratuita, su valor de venta referencial (total e IGV en cero). */
     @Column(name = "valor_venta", nullable = false, precision = 12, scale = 2)
     private BigDecimal valorVenta;
 
@@ -84,6 +84,11 @@ public class ComprobanteDetalle {
     /** Parte del descuento que dio la campaña (el resto lo dio el cajero). */
     @Column(name = "descuento_campana", nullable = false, precision = 12, scale = 2)
     private BigDecimal descuentoCampana = BigDecimal.ZERO;
+
+    /** Bonificación: va a valor referencial y no se cobra. */
+    public boolean isGratuito() {
+        return com.allstore.api.venta.service.CalculoIgv.esGratuita(tipoAfectacionIgv);
+    }
 
     /** Lo que descontó el cajero a mano. */
     public BigDecimal getDescuentoManual() {

@@ -151,6 +151,47 @@ class XmlUblFirmaTest {
     }
 
     @Test
+    void laBonificacionVaComoOperacionGratuitaSinSumarAlTotal() throws Exception {
+        Comprobante boleta = boleta();
+        ComprobanteDetalle regalo = new ComprobanteDetalle();
+        regalo.setSku("MOM01-AZU-30");
+        regalo.setDescripcion("Jean Mom Fit Clásico - Azul talla 30");
+        regalo.setUnidadMedida("NIU");
+        regalo.setTipoAfectacionIgv("31");
+        regalo.setCantidad(1);
+        regalo.setPrecioUnitario(new BigDecimal("89.90"));
+        regalo.setDescuento(BigDecimal.ZERO);
+        regalo.setValorVenta(new BigDecimal("76.19"));
+        regalo.setIgv(BigDecimal.ZERO);
+        regalo.setTotal(BigDecimal.ZERO);
+        boleta.agregarDetalle(regalo);
+        boleta.recalcularTotales();
+        assertThat(boleta.getOpGratuitas()).isEqualByComparingTo("76.19");
+        assertThat(boleta.getTotal()).as("el regalo no se cobra").isEqualByComparingTo("169.80");
+
+        FirmadorXml.XmlFirmado firmado = firmador.firmar(generador.generar(boleta, empresa()));
+        Document xml = parsear(firmado.xml());
+
+        assertThat(firmaValida(xml)).isTrue();
+        assertThat(cbc(xml, "PayableAmount")).isEqualTo("169.80");
+        assertThat(firmado.xml())
+                .contains("languageLocaleID=\"1002\">TRANSFERENCIA GRATUITA")
+                .contains("<cbc:ID>9996</cbc:ID>").contains("<cbc:Name>GRA</cbc:Name>")
+                .contains("<cbc:TaxExemptionReasonCode>31</cbc:TaxExemptionReasonCode>")
+                .contains("<cbc:PriceTypeCode>02</cbc:PriceTypeCode>");
+        var lineas = xml.getElementsByTagNameNS(NS_CAC, "InvoiceLine");
+        assertThat(lineas.getLength()).isEqualTo(2);
+        org.w3c.dom.Element linea = (org.w3c.dom.Element) lineas.item(1);
+        assertThat(linea.getElementsByTagNameNS(NS_CBC, "LineExtensionAmount").item(0).getTextContent()).isEqualTo("76.19");
+        var precios = linea.getElementsByTagNameNS(NS_CBC, "PriceAmount");
+        assertThat(precios.item(0).getTextContent()).as("valor referencial unitario").isEqualTo("76.19");
+        assertThat(precios.item(precios.getLength() - 1).getTextContent()).as("precio cobrado").isEqualTo("0.00");
+        // El total de impuestos del documento solo suma el IGV: la base gratuita va en su propio subtotal.
+        var totalImpuestos = xml.getDocumentElement().getElementsByTagNameNS(NS_CBC, "TaxAmount").item(0);
+        assertThat(totalImpuestos.getTextContent()).isEqualTo(boleta.getTotalIgv().toPlainString());
+    }
+
+    @Test
     void enLaLineaDeFacturaElDescuentoVaAntesQueLosImpuestos() throws Exception {
         Document xml = parsear(firmador.firmar(generador.generar(boleta(), empresa())).xml());
         assertThat(ordenDeHijos(xml, "InvoiceLine")).containsSubsequence("PricingReference", "AllowanceCharge", "TaxTotal", "Item");

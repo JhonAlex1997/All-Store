@@ -94,6 +94,7 @@
                   <b>{{ l.modelo }}</b>
                   <span>{{ l.talla }} · {{ l.color }}</span>
                   @if (l.conCampana) { <span class="campana"><i class="pi pi-tag"></i> {{ l.campana }}</span> }
+                  @if (l.regalo) { <span class="regalo"><i class="pi pi-gift"></i> Regalo (bonificación)</span> }
                   @if (l.cantidad > l.stock) { <span class="alerta">Solo hay {{ l.stock }}</span> }
                 </div>
                 <div class="cantidad">
@@ -107,11 +108,16 @@
                   }
                 </div>
                 <div class="importe">
-                  @if (l.conCampana) { <s>{{ l.precioLista * l.cantidad | soles }}</s> }
+                  @if (l.conCampana || l.regalo) { <s>{{ l.precioLista * l.cantidad | soles }}</s> }
                   <b>{{ l.importe | soles }}</b>
                   <span class="unitario">{{ l.precioFinal | soles }} c/u</span>
                 </div>
                 @if (!store.carritoFijo()) {
+                  <button type="button" class="quitar" [class.activo]="l.regalo" (click)="store.alternarRegalo(l.varianteId)"
+                          [attr.aria-label]="l.regalo ? 'Cobrar esta prenda' : 'Dar de regalo'"
+                          [title]="l.regalo ? 'Cobrar esta prenda' : 'Dar de regalo (no se cobra)'">
+                    <i class="pi pi-gift"></i>
+                  </button>
                   <button type="button" class="quitar" (click)="store.quitar(l.varianteId)" aria-label="Quitar prenda">
                     <i class="pi pi-times"></i>
                   </button>
@@ -146,6 +152,16 @@
               <small class="alerta">No hay serie activa de este comprobante en el local.</small>
             }
             <as-cliente-caja />
+            @if (store.cliente() && store.direcciones().length) {
+              <p-select [options]="store.direcciones()" [ngModel]="store.direccionEntregaId()"
+                        (ngModelChange)="store.direccionEntregaId.set($event ?? null)" optionLabel="nombre" optionValue="id"
+                        placeholder="Entregar en… (vacío = recoge en tienda)" [showClear]="true" styleClass="vendedor"
+                        ariaLabel="Dirección de entrega" fluid>
+                <ng-template #item let-d>
+                  <div class="opcion-direccion"><b>{{ d.nombre }}</b><small>{{ d.direccion }}</small></div>
+                </ng-template>
+              </p-select>
+            }
             @if (store.vendedores().length) {
               <p-select [options]="store.vendedores()" [ngModel]="store.vendedorId()" (ngModelChange)="store.vendedorId.set($event ?? null)"
                         optionLabel="nombre" optionValue="id" placeholder="Vendedor que atendió (opcional)" [showClear]="true"
@@ -157,6 +173,10 @@
             @if (store.totales().ahorroCampana > 0) {
               <div class="fila"><span>Subtotal</span><span>{{ store.totales().subtotal | soles }}</span></div>
               <div class="fila ahorro"><span>Descuento campaña</span><span>− {{ store.totales().ahorroCampana | soles }}</span></div>
+            }
+            @if (store.totales().regalos > 0) {
+              <div class="fila regalo"><span><i class="pi pi-gift"></i> {{ store.totales().regalos }} de regalo</span>
+                <span>{{ store.totales().valorRegalos | soles }} no se cobra</span></div>
             }
             <div class="fila total"><span>Total</span><span>{{ store.totales().total | soles }}</span></div>
             <small class="sutil">IGV incluido · {{ store.totales().prendas }} prenda{{ store.totales().prendas === 1 ? '' : 's' }}</small>

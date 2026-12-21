@@ -56,6 +56,7 @@ public record ProformaResponse(
     @Schema(name = "ProformaResponseLinea")
     public record Linea(int item, Long varianteId, Long productoId, String codigoModelo, String modelo, String talla,
                         String color, String sku, String descripcion, int cantidad, BigDecimal precioUnitario,
-                        BigDecimal descuento, BigDecimal descuentoCampana, String campana, BigDecimal total, int stock) {
+                        BigDecimal descuento, BigDecimal descuentoCampana, String campana, BigDecimal total, int stock,
+                        boolean regalo) {
     }
 }

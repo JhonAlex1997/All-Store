@@ -7,6 +7,7 @@ export interface VentaResponseDetalle {
   descripcion?: string;
   descuento?: number;
   descuentoCampana?: number;
+  gratuito?: boolean;
   igv?: number;
   item?: number;
   precioUnitario?: number;
