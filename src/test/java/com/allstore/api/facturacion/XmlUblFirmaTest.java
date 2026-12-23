@@ -151,6 +151,44 @@ class XmlUblFirmaTest {
     }
 
     @Test
+    void laPenalidadVaConCodigo13DesdeEl2027YCon03Antes() throws Exception {
+        Comprobante factura = boleta();
+        factura.setTipoComprobante(TipoComprobante.FACTURA);
+        factura.setSerie("F001");
+        Comprobante nota = new Comprobante();
+        nota.setTipoComprobante(TipoComprobante.NOTA_DEBITO);
+        nota.setSerie("FD01");
+        nota.setCorrelativo(3);
+        nota.copiarClienteDe(factura);
+        nota.setComprobanteOrigen(factura);
+        nota.setMotivoNotaDebito(MotivoNotaDebito.PENALIDADES);
+        nota.setSustento("Penalidad por pago fuera de plazo");
+        ComprobanteDetalle concepto = new ComprobanteDetalle();
+        concepto.setDescripcion("Penalidad");
+        concepto.setUnidadMedida("ZZ");
+        concepto.setTipoAfectacionIgv("30");
+        concepto.setCantidad(1);
+        concepto.setPrecioUnitario(new BigDecimal("20.00"));
+        concepto.setDescuento(BigDecimal.ZERO);
+        concepto.setValorVenta(new BigDecimal("20.00"));
+        concepto.setIgv(BigDecimal.ZERO);
+        concepto.setTotal(new BigDecimal("20.00"));
+        nota.agregarDetalle(concepto);
+        nota.recalcularTotales();
+
+        nota.setFechaEmision(OffsetDateTime.of(2026, 12, 31, 23, 0, 0, 0, ZoneOffset.ofHours(-5)));
+        assertThat(cbc(parsear(firmador.firmar(generador.generar(nota, empresa())).xml()), "ResponseCode"))
+                .as("el 13 aun no existe en 2026").isEqualTo("03");
+
+        nota.setFechaEmision(OffsetDateTime.of(2027, 1, 1, 9, 0, 0, 0, ZoneOffset.ofHours(-5)));
+        Document xml = parsear(firmador.firmar(generador.generar(nota, empresa())).xml());
+        assertThat(cbc(xml, "ResponseCode")).isEqualTo("13");
+        assertThat(cbc(xml, "PayableAmount")).isEqualTo("20.00");
+        assertThat(xml.getElementsByTagNameNS(NS_CBC, "TaxAmount").item(0).getTextContent())
+                .as("sin IGV: ERR-3507").isEqualTo("0.00");
+    }
+
+    @Test
     void laBonificacionVaComoOperacionGratuitaSinSumarAlTotal() throws Exception {
         Comprobante boleta = boleta();
         ComprobanteDetalle regalo = new ComprobanteDetalle();
@@ -263,6 +301,56 @@ class XmlUblFirmaTest {
         // El orden lo exige el esquema: cliente, referencia, estado, montos, impuestos.
         assertThat(ordenDeHijos(xml, NS_SAC, "SummaryDocumentsLine")).containsSubsequence(
                 "AccountingCustomerParty", "BillingReference", "Status", "TotalAmount", "BillingPayment", "TaxTotal");
+    }
+
+    @Test
+    void resumenDel2027SeparaLasGratuitasEInformaElNombreDelAdquirente() throws Exception {
+        Comprobante boleta = boleta();
+        ComprobanteDetalle regalo = new ComprobanteDetalle();
+        regalo.setSku("MOM01-AZU-30");
+        regalo.setDescripcion("Jean Mom Fit Clasico - Azul talla 30");
+        regalo.setUnidadMedida("NIU");
+        regalo.setTipoAfectacionIgv("31");
+        regalo.setCantidad(1);
+        regalo.setPrecioUnitario(new BigDecimal("89.90"));
+        regalo.setDescuento(BigDecimal.ZERO);
+        regalo.setValorVenta(new BigDecimal("76.19"));
+        regalo.setIgv(BigDecimal.ZERO);
+        regalo.setTotal(BigDecimal.ZERO);
+        boleta.agregarDetalle(regalo);
+        boleta.recalcularTotales();
+
+        String texto2026 = firmador.firmar(generadorResumen.generar(resumen(TipoResumen.RC, boleta, null), empresa())).xml();
+        assertThat(texto2026).contains("<cbc:InstructionID>05</cbc:InstructionID>")
+                .doesNotContain("<cbc:InstructionID>08</cbc:InstructionID>")
+                .doesNotContain("RegistrationName>Juan");
+
+        ResumenSunat r = resumen(TipoResumen.RC, boleta, null);
+        r.setFechaGeneracion(LocalDate.of(2027, 1, 2));
+        r.setFechaReferencia(LocalDate.of(2027, 1, 2));
+        String texto = firmador.firmar(generadorResumen.generar(r, empresa())).xml();
+        Document xml = parsear(texto);
+
+        assertThat(firmaValida(xml)).isTrue();
+        assertThat(texto).as("el 05 se desactiva en 2027").doesNotContain("<cbc:InstructionID>05</cbc:InstructionID>")
+                .contains("76.19</cbc:PaidAmount><cbc:InstructionID>08</cbc:InstructionID>")
+                .contains("143.90</cbc:PaidAmount><cbc:InstructionID>01</cbc:InstructionID>")
+                .contains("<cac:Party><cac:PartyLegalEntity><cbc:RegistrationName>Juan Pérez Rojas</cbc:RegistrationName>");
+        assertThat(cbc(xml, "Percent")).isEqualTo("18");
+        assertThat(ordenDeHijos(xml, NS_CAC, "AccountingCustomerParty"))
+                .containsExactly("CustomerAssignedAccountID", "AdditionalAccountID", "Party");
+    }
+
+    @Test
+    void elResumenNoNombraAClientesVarios() throws Exception {
+        Comprobante boleta = boleta();
+        boleta.setClienteTipoDocumento("0");
+        boleta.setClienteNumeroDocumento("00000000");
+        boleta.setClienteNombre("CLIENTES VARIOS");
+        ResumenSunat r = resumen(TipoResumen.RC, boleta, null);
+        r.setFechaGeneracion(LocalDate.of(2027, 1, 2));
+
+        assertThat(firmador.firmar(generadorResumen.generar(r, empresa())).xml()).doesNotContain("RegistrationName>CLIENTES");
     }
 
     private static ResumenSunat resumen(TipoResumen tipo, Comprobante comprobante, String motivo) {

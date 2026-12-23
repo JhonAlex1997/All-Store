@@ -12,6 +12,7 @@ import com.allstore.api.venta.dto.VentaResponse;
 import com.allstore.api.venta.entity.Comprobante;
 import com.allstore.api.venta.entity.ComprobanteDetalle;
 import com.allstore.api.venta.entity.EstadoComprobante;
+import com.allstore.api.venta.entity.MotivoNotaDebito;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,8 @@ public class NotaDebitoService {
 
     /** Catálogo 03: "ZZ" = servicio (la línea no es una prenda). */
     static final String UNIDAD_SERVICIO = "ZZ";
+    /** Catálogo 07: 30 = inafecto, operación onerosa. */
+    private static final String AFECTACION_INAFECTO = "30";
 
     private final EmisionComprobante emision;
     private final VisibilidadComprobante visibilidad;
@@ -74,7 +77,7 @@ public class NotaDebitoService {
         nota.setVendedor(origen.getVendedor());
         nota.setMotivoNotaDebito(request.motivo());
         nota.setSustento(request.sustento().trim());
-        request.conceptos().forEach(c -> nota.agregarDetalle(linea(c)));
+        request.conceptos().forEach(c -> nota.agregarDetalle(linea(c, request.motivo())));
         nota.recalcularTotales();
         emision.agregarPagos(nota, request.pagos());
 
@@ -93,9 +96,21 @@ public class NotaDebitoService {
         }
     }
 
-    /** Un concepto: cantidad 1, su monto como precio y el IGV separado según su afectación. */
-    private static ComprobanteDetalle linea(ConceptoNotaDebitoRequest concepto) {
-        String afectacion = concepto.tipoAfectacionIgv() != null ? concepto.tipoAfectacionIgv() : CalculoIgv.AFECTACION_GRAVADO;
+    /**
+     * Un concepto: cantidad 1, su monto como precio y el IGV separado según su afectación. Una penalidad
+     * es siempre inafecta del IGV (SUNAT la rechaza con IGV: ERR-3507).
+     */
+    private static ComprobanteDetalle linea(ConceptoNotaDebitoRequest concepto, MotivoNotaDebito motivo) {
+        String afectacion;
+        if (motivo == MotivoNotaDebito.PENALIDADES) {
+            if (concepto.tipoAfectacionIgv() != null && concepto.tipoAfectacionIgv().charAt(0) != '3') {
+                throw new BusinessException("Las penalidades son inafectas del IGV: el concepto \""
+                        + concepto.descripcion().trim() + "\" no puede ir gravado ni exonerado");
+            }
+            afectacion = concepto.tipoAfectacionIgv() != null ? concepto.tipoAfectacionIgv() : AFECTACION_INAFECTO;
+        } else {
+            afectacion = concepto.tipoAfectacionIgv() != null ? concepto.tipoAfectacionIgv() : CalculoIgv.AFECTACION_GRAVADO;
+        }
         CalculoIgv.Linea calculo = CalculoIgv.calcular(1, concepto.monto(), BigDecimal.ZERO, afectacion);
         ComprobanteDetalle detalle = new ComprobanteDetalle();
         detalle.setDescripcion(concepto.descripcion().trim());

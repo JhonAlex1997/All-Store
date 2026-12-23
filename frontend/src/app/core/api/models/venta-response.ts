@@ -27,7 +27,7 @@ export interface VentaResponse {
   moneda?: string;
   motivoAnulacion?: string;
   motivoNota?: 'ANULACION_OPERACION' | 'ANULACION_ERROR_RUC' | 'DEVOLUCION_TOTAL' | 'DEVOLUCION_POR_ITEM';
-  motivoNotaDebito?: 'INTERESES_MORA' | 'AUMENTO_VALOR' | 'PENALIDADES';
+  motivoNotaDebito?: 'INTERESES_MORA' | 'AUMENTO_VALOR' | 'OTROS_CONCEPTOS' | 'PENALIDADES';
   notasCredito?: Array<string>;
   notasDebito?: Array<string>;
   numero?: string;

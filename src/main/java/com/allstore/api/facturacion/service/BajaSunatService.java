@@ -27,8 +27,9 @@ import java.time.format.DateTimeFormatter;
  *   <li>Factura y sus notas (serie F): comunicación de baja (RA).</li>
  *   <li>Boleta y sus notas (serie B): resumen diario que la informa como anulada (RC, estado 3).</li>
  * </ul>
- * Procede si SUNAT ya aceptó el comprobante y dentro de los 7 días calendario siguientes a su
- * constancia de aceptación. Pasado el plazo, el comprobante se corrige con una nota de crédito.
+ * Procede si SUNAT ya aceptó el comprobante y dentro de los 7 días calendario siguientes: desde el
+ * 1 de enero de 2027 contados desde la emisión del comprobante (R.S. 000048-2026/SUNAT); antes, desde
+ * su constancia de aceptación. Pasado el plazo, el comprobante se corrige con una nota de crédito.
  *
  * <p>Cada baja va en su propio documento (RA-20261022-1, RA-20261022-2...): SUNAT exige que los
  * comprobantes de un mismo documento sean del mismo día, y así un rechazo no arrastra a otros.
@@ -37,7 +38,7 @@ import java.time.format.DateTimeFormatter;
 @RequiredArgsConstructor
 public class BajaSunatService {
 
-    /** Días calendario, contados desde el día siguiente a la constancia de aceptación. */
+    /** Días calendario, contados desde el día siguiente a la emisión (antes de 2027, a la constancia). */
     public static final int PLAZO_DIAS = 7;
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -62,8 +63,9 @@ public class BajaSunatService {
                     + " a SUNAT; reenvíalo desde el panel de SUNAT antes de anularlo");
         }
         OffsetDateTime aceptado = envio.getFechaRespuesta() != null ? envio.getFechaRespuesta() : c.getFechaEmision();
-        LocalDate limite = aceptado.atZoneSameInstant(JpaAuditingConfig.ZONA_LIMA).toLocalDate().plusDays(PLAZO_DIAS);
-        if (LocalDate.now(JpaAuditingConfig.ZONA_LIMA).isAfter(limite)) {
+        LocalDate hoy = LocalDate.now(JpaAuditingConfig.ZONA_LIMA);
+        LocalDate limite = limiteBaja(enLima(c.getFechaEmision()), enLima(aceptado), hoy);
+        if (hoy.isAfter(limite)) {
             boolean venta = c.getTipoComprobante() == TipoComprobante.FACTURA || c.getTipoComprobante() == TipoComprobante.BOLETA;
             throw new BusinessException("Venció el plazo de SUNAT para dar de baja " + numero + " (" + PLAZO_DIAS
                     + " días, hasta el " + FECHA.format(limite) + ")" + (venta ? ": corrígelo con una nota de crédito" : ""));
@@ -110,5 +112,17 @@ public class BajaSunatService {
         resumenRepository.save(resumen);
         envioSunatService.registrar(resumen);
         return resumen;
+    }
+
+    /**
+     * Último día para dar de baja: 7 días calendario desde la emisión si la baja se comunica desde el
+     * 1 de enero de 2027; antes, desde la constancia de aceptación.
+     */
+    public static LocalDate limiteBaja(LocalDate emision, LocalDate aceptado, LocalDate hoy) {
+        return (NormasSunat2027.rige(hoy) ? emision : aceptado).plusDays(PLAZO_DIAS);
+    }
+
+    private static LocalDate enLima(OffsetDateTime fecha) {
+        return fecha.atZoneSameInstant(JpaAuditingConfig.ZONA_LIMA).toLocalDate();
     }
 }

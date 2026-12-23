@@ -5,6 +5,7 @@ import com.allstore.api.empresa.entity.Empresa;
 import com.allstore.api.empresa.entity.TipoComprobante;
 import com.allstore.api.venta.entity.Comprobante;
 import com.allstore.api.venta.entity.ComprobanteDetalle;
+import com.allstore.api.venta.entity.MotivoNotaDebito;
 import com.allstore.api.venta.service.CalculoIgv;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
@@ -99,7 +100,7 @@ public class GeneradorXmlUbl {
             Comprobante origen = c.getComprobanteOrigen();
             Element discrepancia = cac(raiz, "DiscrepancyResponse");
             cbc(discrepancia, "ReferenceID", numero(origen));
-            cbc(discrepancia, "ResponseCode", c.getMotivoNota());
+            cbc(discrepancia, "ResponseCode", codigoMotivo(c));
             cbc(discrepancia, "Description", c.getSustento());
             Element referencia = cac(cac(raiz, "BillingReference"), "InvoiceDocumentReference");
             cbc(referencia, "ID", numero(origen));
@@ -259,6 +260,17 @@ public class GeneradorXmlUbl {
             cbc(cac(item, "SellersItemIdentification"), "ID", d.getSku());
         }
         precio(cac(linea, "Price"), "PriceAmount", BigDecimal.ZERO);
+    }
+
+    /**
+     * Motivo de la nota (Catálogo 09 o 10). Una penalidad emitida antes del 1 de enero de 2027 va con el
+     * 03 "Penalidades / otros conceptos": el 13 recién existe desde esa fecha.
+     */
+    static String codigoMotivo(Comprobante c) {
+        boolean penalidadAntes = c.getTipoComprobante() == TipoComprobante.NOTA_DEBITO
+                && MotivoNotaDebito.PENALIDADES.getCodigo().equals(c.getMotivoNota())
+                && !NormasSunat2027.rige(c.getFechaEmision().atZoneSameInstant(JpaAuditingConfig.ZONA_LIMA).toLocalDate());
+        return penalidadAntes ? MotivoNotaDebito.OTROS_CONCEPTOS.getCodigo() : c.getMotivoNota();
     }
 
     /** Descuento de la línea, sin IGV (código 00: descuento que afecta la base imponible). */

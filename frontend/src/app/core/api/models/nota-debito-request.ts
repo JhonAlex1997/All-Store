@@ -5,7 +5,7 @@ import { ConceptoNotaDebitoRequest } from '../models/concepto-nota-debito-reques
 import { PagoRequest } from '../models/pago-request';
 export interface NotaDebitoRequest {
   conceptos: Array<ConceptoNotaDebitoRequest>;
-  motivo: 'INTERESES_MORA' | 'AUMENTO_VALOR' | 'PENALIDADES';
+  motivo: 'INTERESES_MORA' | 'AUMENTO_VALOR' | 'OTROS_CONCEPTOS' | 'PENALIDADES';
   pagos: Array<PagoRequest>;
   serieId: number;
   sustento: string;

@@ -25,14 +25,14 @@ class NotaDebitoIntegrationTest extends TiendaDePrueba {
         int stockAntes = stock(jeanA, tienda);
 
         VentaResponse nota = notaDebitoService.emitir(factura.id(), new NotaDebitoRequest(serieNdFactura,
-                MotivoNotaDebito.PENALIDADES, "Penalidad por pago fuera de plazo",
-                List.of(new ConceptoNotaDebitoRequest("Penalidad", new BigDecimal("23.60"), null)),
+                MotivoNotaDebito.AUMENTO_VALOR, "Ajuste del precio pactado",
+                List.of(new ConceptoNotaDebitoRequest("Ajuste de precio", new BigDecimal("23.60"), null)),
                 List.of(new PagoRequest(MetodoPago.YAPE, new BigDecimal("23.60"), null, "123456"))));
 
         assertThat(nota.tipoComprobante()).isEqualTo(TipoComprobante.NOTA_DEBITO);
         assertThat(nota.numero()).isEqualTo("FD91-00000001");
         assertThat(nota.comprobanteOrigen()).isEqualTo(factura.numero());
-        assertThat(nota.motivoNotaDebito()).isEqualTo(MotivoNotaDebito.PENALIDADES);
+        assertThat(nota.motivoNotaDebito()).isEqualTo(MotivoNotaDebito.AUMENTO_VALOR);
         assertThat(nota.cliente().numeroDocumento()).isEqualTo("20123456786");
         assertThat(nota.opGravadas()).isEqualByComparingTo("20.00");
         assertThat(nota.totalIgv()).isEqualByComparingTo("3.60");
@@ -55,6 +55,31 @@ class NotaDebitoIntegrationTest extends TiendaDePrueba {
         assertThat(nota.opInafectas()).isEqualByComparingTo("5.00");
         assertThat(nota.opGravadas()).isEqualByComparingTo("0.00");
         assertThat(nota.totalIgv()).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    void unaPenalidadEsSiempreInafecta() {
+        VentaResponse nota = notaDebitoService.emitir(factura().id(), new NotaDebitoRequest(serieNdFactura,
+                MotivoNotaDebito.PENALIDADES, "Penalidad por pago fuera de plazo",
+                List.of(new ConceptoNotaDebitoRequest("Penalidad", new BigDecimal("20.00"), null)),
+                List.of(efectivo("20.00", null))));
+
+        assertThat(nota.motivoNotaDebito()).isEqualTo(MotivoNotaDebito.PENALIDADES);
+        assertThat(nota.detalles().getFirst().tipoAfectacionIgv()).isEqualTo("30");
+        assertThat(nota.opInafectas()).isEqualByComparingTo("20.00");
+        assertThat(nota.totalIgv()).isEqualByComparingTo("0.00");
+        assertThat(nota.total()).isEqualByComparingTo("20.00");
+    }
+
+    @Test
+    void unaPenalidadNoSePuedeGravar() {
+        VentaResponse factura = factura();
+        assertThatThrownBy(() -> notaDebitoService.emitir(factura.id(), new NotaDebitoRequest(serieNdFactura,
+                MotivoNotaDebito.PENALIDADES, "Penalidad",
+                List.of(new ConceptoNotaDebitoRequest("Penalidad", new BigDecimal("23.60"), "10")),
+                List.of(efectivo("23.60", null)))))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Las penalidades son inafectas del IGV");
     }
 
     @Test

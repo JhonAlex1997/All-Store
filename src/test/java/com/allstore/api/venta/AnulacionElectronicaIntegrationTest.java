@@ -21,7 +21,9 @@ import com.allstore.api.venta.entity.MetodoPago;
 import com.allstore.api.venta.entity.MotivoNotaCredito;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import jakarta.persistence.EntityManager;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.nio.charset.StandardCharsets;
@@ -50,6 +52,8 @@ class AnulacionElectronicaIntegrationTest extends TiendaDePrueba {
     @Autowired private EnvioSunatRepository envioRepository;
     @Autowired private ResumenSunatRepository resumenRepository;
     @Autowired private EmpresaService empresaService;
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private EntityManager entityManager;
 
     @MockitoBean private ServicioEnvioSunat servicioEnvio;
 
@@ -154,6 +158,10 @@ class AnulacionElectronicaIntegrationTest extends TiendaDePrueba {
         VentaResponse boleta = aceptada(boletaDeUno());
         EnvioSunat envio = envioRepository.findByComprobanteId(boleta.id()).orElseThrow();
         envio.setFechaRespuesta(OffsetDateTime.now(JpaAuditingConfig.ZONA_LIMA).minusDays(8));
+        // Desde 2027 el plazo corre desde la emisión: también la retrocede, para que la prueba valga en ambos casos.
+        entityManager.flush();
+        jdbc.update("update comprobante set fecha_emision = fecha_emision - interval '8 days' where id = ?", boleta.id());
+        entityManager.clear();
 
         assertThatThrownBy(() -> anulacionService.anular(boleta.id(), new AnularVentaRequest("tarde")))
                 .isInstanceOf(BusinessException.class)

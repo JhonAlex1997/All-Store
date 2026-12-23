@@ -1,5 +1,7 @@
 package com.allstore.api.impresion;
 
+import com.allstore.api.venta.entity.MotivoNotaDebito;
+import com.allstore.api.facturacion.service.NormasSunat2027;
 import com.allstore.api.cliente.entity.TipoDocumentoIdentidad;
 import com.allstore.api.common.exception.BusinessException;
 import com.allstore.api.config.JpaAuditingConfig;
@@ -272,8 +274,12 @@ public class ImpresionService {
                     v.motivoNota().getCodigo() + " - " + v.motivoNota().getDescripcion(), v.sustento(), true);
         }
         if (v.motivoNotaDebito() != null) {
-            return new DatosImpresion.Referencia(v.comprobanteOrigen(),
-                    v.motivoNotaDebito().getCodigo() + " - " + v.motivoNotaDebito().getDescripcion(), v.sustento(), false);
+            // Antes de 2027 la penalidad se informa con el 03 "Penalidades / otros conceptos", como en el XML.
+            boolean penalidadAntes = v.motivoNotaDebito() == MotivoNotaDebito.PENALIDADES
+                    && !NormasSunat2027.rige(v.fechaEmision().atZoneSameInstant(JpaAuditingConfig.ZONA_LIMA).toLocalDate());
+            String motivo = penalidadAntes ? "03 - Penalidades / otros conceptos"
+                    : v.motivoNotaDebito().getCodigo() + " - " + v.motivoNotaDebito().getDescripcion();
+            return new DatosImpresion.Referencia(v.comprobanteOrigen(), motivo, v.sustento(), false);
         }
         return null;
     }

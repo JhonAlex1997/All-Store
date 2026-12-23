@@ -6,6 +6,7 @@ import com.allstore.api.facturacion.entity.ResumenSunat;
 import com.allstore.api.facturacion.entity.ResumenSunatDetalle;
 import com.allstore.api.facturacion.entity.TipoResumen;
 import com.allstore.api.venta.entity.Comprobante;
+import com.allstore.api.venta.entity.ComprobanteDetalle;
 import com.allstore.api.venta.service.CalculoIgv;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
@@ -56,7 +57,7 @@ public class GeneradorResumenXml {
             if (baja) {
                 lineaBaja(raiz, d, numero++);
             } else {
-                lineaResumen(raiz, d.getComprobante(), numero++);
+                lineaResumen(raiz, d.getComprobante(), numero++, NormasSunat2027.rige(r.getFechaGeneracion()));
             }
         }
         return raiz.getOwnerDocument();
@@ -79,7 +80,7 @@ public class GeneradorResumenXml {
     }
 
     /** Boleta o nota de boleta en estado "anulado", con su cliente y sus montos como se emitió. */
-    private void lineaResumen(Element raiz, Comprobante c, int numero) {
+    private void lineaResumen(Element raiz, Comprobante c, int numero, boolean reglas2027) {
         Element linea = sac(raiz, "SummaryDocumentsLine");
         cbc(linea, "LineID", String.valueOf(numero));
         cbc(linea, "DocumentTypeCode", c.getTipoComprobante().getCodigo());
@@ -87,6 +88,10 @@ public class GeneradorResumenXml {
         Element cliente = cac(linea, "AccountingCustomerParty");
         cbc(cliente, "CustomerAssignedAccountID", c.getClienteNumeroDocumento());
         cbc(cliente, "AdditionalAccountID", c.getClienteTipoDocumento());
+        // Desde 2027 (campo 10.3): el nombre o razón social del adquirente, cuando la boleta lo consigna.
+        if (reglas2027 && conNombre(c)) {
+            cbc(cac(cac(cliente, "Party"), "PartyLegalEntity"), "RegistrationName", c.getClienteNombre());
+        }
         if (esNota(c)) {
             // La nota informa la boleta que modifica.
             Comprobante origen = c.getComprobanteOrigen();
@@ -96,11 +101,20 @@ public class GeneradorResumenXml {
         }
         cbc(cac(linea, "Status"), "ConditionCode", ESTADO_ANULADO);
         sac(linea, "TotalAmount", dosDecimales(c.getTotal())).setAttribute("currencyID", XmlUbl.MONEDA);
-        // Base por tipo de operación: 01 gravada, 02 exonerada, 03 inafecta, 05 gratuita (bonificaciones).
+        // Base por tipo de operación (Catálogo 11): 01 gravada, 02 exonerada, 03 inafecta y las gratuitas.
         pago(linea, c.getOpGravadas(), "01");
         pago(linea, c.getOpExoneradas(), "02");
         pago(linea, c.getOpInafectas(), "03");
-        pago(linea, c.getOpGratuitas(), "05");
+        if (reglas2027) {
+            // Desde 2027 las gratuitas van separadas: 06 gravadas, 07 exoneradas, 08 inafectas.
+            pago(linea, gratuitas(c, '1'), "06");
+            pago(linea, gratuitas(c, '2'), "07");
+            pago(linea, gratuitas(c, '3'), "08");
+        } else {
+            pago(linea, c.getOpGratuitas(), "05");
+        }
+        // El IGV de gratuitas (tributo 9996) solo existe en gratuitas gravadas (retiros 11-16), que la tienda
+        // no emite: sus bonificaciones son inafectas (31) o exoneradas (21) y no llevan ese tributo.
 
         Element impuestos = cac(linea, "TaxTotal");
         monto(impuestos, "TaxAmount", c.getTotalIgv());
@@ -121,6 +135,21 @@ public class GeneradorResumenXml {
             monto(pago, "PaidAmount", monto);
             cbc(pago, "InstructionID", tipoOperacion);
         }
+    }
+
+    /** Valor referencial de las líneas gratuitas cuyo tipo de afectación empieza con el dígito dado. */
+    private static BigDecimal gratuitas(Comprobante c, char grupo) {
+        return c.getDetalles().stream()
+                .filter(d -> d.isGratuito() && d.getTipoAfectacionIgv().charAt(0) == grupo)
+                .map(ComprobanteDetalle::getValorVenta)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** "Clientes varios" (sin documento) no tiene nombre que informar. */
+    private static boolean conNombre(Comprobante c) {
+        String nombre = c.getClienteNombre();
+        return nombre != null && nombre.strip().length() >= 3 && !"0".equals(c.getClienteTipoDocumento())
+                && !"-".equals(c.getClienteTipoDocumento());
     }
 
     private static boolean esNota(Comprobante c) {
