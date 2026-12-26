@@ -50,6 +50,21 @@ public interface EnvioSunatRepository extends JpaRepository<EnvioSunat, Long> {
     Page<EnvioSunat> guiasPorTrasladar(@Param("estados") Collection<EstadoSunat> estados, @Param("hasta") LocalDate hasta,
                                        Pageable limite);
 
+    // ---------- Para el paquete del contador ----------
+
+    @Query("""
+            select e from EnvioSunat e join fetch e.guia g
+            where g.fechaEmision >= :desde and g.fechaEmision < :hasta order by e.id
+            """)
+    List<EnvioSunat> deGuias(@Param("desde") OffsetDateTime desde, @Param("hasta") OffsetDateTime hasta);
+
+    /** Bajas y resúmenes de los comprobantes emitidos entre esas fechas (ambas incluidas). */
+    @Query("""
+            select e from EnvioSunat e join fetch e.resumen r
+            where r.fechaReferencia between :desde and :hasta order by e.id
+            """)
+    List<EnvioSunat> deResumenes(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
     Optional<EnvioSunat> findByResumenId(Long resumenId);
 
     Optional<EnvioSunat> findByGuiaId(Long guiaId);

@@ -38,6 +38,8 @@ public record Alerta(
         PROCESO_DETENIDO,
         /** Poco espacio en el disco del servidor. */
         DISCO,
+        /** La copia de seguridad de la base de datos falló o quedó solo en el servidor. */
+        RESPALDO,
         /** Errores internos (500) o fallos de los procesos en el último día. */
         ERRORES_INTERNOS,
         /** Prendas en o bajo su stock mínimo en un local. */

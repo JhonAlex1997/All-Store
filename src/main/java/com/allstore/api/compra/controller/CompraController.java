@@ -6,7 +6,10 @@ import com.allstore.api.common.idempotencia.UnaVez;
 import com.allstore.api.compra.dto.AnularCompraRequest;
 import com.allstore.api.compra.dto.CompraRequest;
 import com.allstore.api.compra.dto.CompraResponse;
+import com.allstore.api.compra.dto.ValidezPeriodoResponse;
 import com.allstore.api.compra.service.CompraService;
+import com.allstore.api.compra.service.ValidezCompraService;
+import org.springframework.format.annotation.DateTimeFormat;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -24,6 +27,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.YearMonth;
+
 /** Compras a proveedores (ADMIN y ALMACENERO, ver SecurityConfig). */
 @RestController
 @RequestMapping("/api/compras")
@@ -32,6 +37,7 @@ public class CompraController {
 
     private final UnaVez unaVez;
     private final CompraService compraService;
+    private final ValidezCompraService validezCompraService;
 
     /** Ej: GET /api/compras?periodo=2026-11&proveedorId=3 */
     @GetMapping
@@ -53,6 +59,18 @@ public class CompraController {
         @RequestHeader(name = SolicitudIdempotente.CABECERA, required = false) String clave) {
         return unaVez.ejecutar(clave, "registrar-compra", CompraResponse.class,
                 () -> compraService.registrar(request), request);
+    }
+
+    /** Pregunta a SUNAT si la factura o boleta del proveedor es válida, y guarda la respuesta. */
+    @PostMapping("/{id}/validez")
+    public CompraResponse validar(@PathVariable Long id) {
+        return validezCompraService.validar(id);
+    }
+
+    /** Lo mismo con todas las del mes que aún no están conformes. Ej: POST /api/compras/validez?periodo=2026-11 */
+    @PostMapping("/validez")
+    public ValidezPeriodoResponse validarPeriodo(@RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth periodo) {
+        return validezCompraService.validarPeriodo(periodo);
     }
 
     /** Anula la compra y saca del stock lo que había entrado. */

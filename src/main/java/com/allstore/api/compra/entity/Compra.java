@@ -5,6 +5,7 @@ import com.allstore.api.empresa.entity.Establecimiento;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
@@ -76,6 +77,10 @@ public class Compra extends BaseEntity {
 
     @Column(length = 500)
     private String observacion;
+
+    /** Lo que respondió SUNAT sobre el documento; null si aún no se consulta. */
+    @Embedded
+    private ValidezCompra validez;
 
     @OneToMany(mappedBy = "compra", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("item")

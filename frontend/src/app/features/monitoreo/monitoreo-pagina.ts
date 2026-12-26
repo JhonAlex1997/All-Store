@@ -10,6 +10,7 @@ import { SistemaControllerService } from '../../core/api/services/sistema-contro
 import { mensajeDeError } from '../../core/http/error-api';
 import { SIN_AVISO } from '../../core/http/errores.interceptor';
 import { FechaLimaPipe } from '../../shared/formato/fecha-lima.pipe';
+import { Respaldos } from './respaldos';
 
 type Nivel = 'OK' | 'ATENCION' | 'CRITICO';
 
@@ -31,7 +32,7 @@ const CADA_MS = 30_000;
 /** Salud del sistema para el administrador: base de datos, disco, memoria, procesos, colas y errores. */
 @Component({
   selector: 'as-monitoreo-pagina',
-  imports: [DecimalPipe, RouterLink, ButtonModule, FechaLimaPipe],
+  imports: [DecimalPipe, RouterLink, ButtonModule, FechaLimaPipe, Respaldos],
   template: `
     <div class="as-pagina-titulo">
       <div>
@@ -135,6 +136,8 @@ const CADA_MS = 30_000;
           </ul>
         </section>
       </div>
+
+      <as-respaldos />
 
       <section class="as-tarjeta">
         <h2>Últimos errores internos</h2>

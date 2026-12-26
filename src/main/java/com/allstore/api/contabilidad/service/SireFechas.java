@@ -19,6 +19,10 @@ final class SireFechas {
     private SireFechas() {
     }
 
+    static boolean disponible(YearMonth periodo) {
+        return !LocalDate.now(JpaAuditingConfig.ZONA_LIMA).isBefore(periodo.plusMonths(1).atDay(DIA_DISPONIBLE));
+    }
+
     static String disponibleDesde(YearMonth periodo) {
         LocalDate desde = periodo.plusMonths(1).atDay(DIA_DISPONIBLE);
         return LocalDate.now(JpaAuditingConfig.ZONA_LIMA).isBefore(desde)

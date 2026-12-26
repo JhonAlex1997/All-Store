@@ -46,11 +46,14 @@ const ACCIONES: { valor: Accion; etiqueta: string; grupo: Grupo; delicada?: bool
   { valor: 'USUARIO_BLOQUEADO', etiqueta: 'Usuario bloqueado por intentos fallidos', grupo: 'usuarios', delicada: true },
   { valor: 'EMPRESA_MODIFICADA', etiqueta: 'Cambió los datos de la empresa', grupo: 'config' },
   { valor: 'SERIE_MODIFICADA', etiqueta: 'Cambió una serie de numeración', grupo: 'config' },
+  { valor: 'RESPALDO_CREADO', etiqueta: 'Hizo una copia de seguridad', grupo: 'config' },
+  { valor: 'RESPALDO_DESCARGADO', etiqueta: 'Descargó una copia de seguridad', grupo: 'config', delicada: true },
+  { valor: 'PAQUETE_CONTADOR', etiqueta: 'Descargó los comprobantes para el contador', grupo: 'config' },
 ];
 
 const GRUPOS: Record<Grupo, string> = {
   ventas: 'Ventas y SUNAT', caja: 'Caja', stock: 'Stock, compras y producción', precios: 'Precios y campañas',
-  usuarios: 'Usuarios', config: 'Empresa y series',
+  usuarios: 'Usuarios', config: 'Empresa y datos',
 };
 
 /** Hoy en Lima desplazado n días (AAAA-MM-DD). */

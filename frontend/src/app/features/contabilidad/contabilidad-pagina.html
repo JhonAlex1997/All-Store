@@ -11,6 +11,15 @@
   </div>
 </div>
 
+<section class="as-tarjeta contador">
+  <i class="pi pi-folder-open" aria-hidden="true"></i>
+  <div><b>Comprobantes de {{ periodo }} para tu contador</b>
+    <small class="as-sutil">XML, constancias de SUNAT y PDF de facturas, boletas, notas, guías y bajas, con un resumen.</small></div>
+  <span class="as-espacio"></span>
+  <p-button label="Descargar ZIP" icon="pi pi-download" [loading]="ocupado() === 'paquete-true'" (onClick)="bajarPaquete(true)" />
+  <p-button label="Sin PDF" [text]="true" [loading]="ocupado() === 'paquete-false'" (onClick)="bajarPaquete(false)" />
+</section>
+
 <p-tabs [value]="pestana()" (valueChange)="cambiarPestana($any($event))">
   <p-tablist>
     <p-tab value="ventas"><i class="pi pi-receipt"></i> Registro de Ventas</p-tab>
@@ -52,6 +61,7 @@
         <p-button label="Descargar para el SIRE (ZIP)" icon="pi pi-download" [loading]="ocupado() === 'sire-ZIP'" (onClick)="bajarSire('ventas', 'ZIP')" />
         <p-button label="TXT" [text]="true" [loading]="ocupado() === 'sire-TXT'" (onClick)="bajarSire('ventas', 'TXT')" />
       </div>
+      <as-comparacion-sire [libro]="'VENTAS'" [periodo]="periodo" />
       @if (r.advertencias?.length) {
         <div class="as-tarjeta advertencias"><b>Revisa antes de declarar:</b><ul>@for (a of r.advertencias; track $index) { <li>{{ a }}</li> }</ul></div>
       }
@@ -106,7 +116,23 @@
         <p-button label="Validar archivo SIRE" icon="pi pi-verified" severity="secondary" [outlined]="true" [loading]="ocupado() === 'validar'" (onClick)="validar('compras')" />
         <p-button label="Descargar para el SIRE (ZIP)" icon="pi pi-download" [loading]="ocupado() === 'sire-ZIP'" (onClick)="bajarSire('compras', 'ZIP')" />
         <p-button label="TXT" [text]="true" [loading]="ocupado() === 'sire-TXT'" (onClick)="bajarSire('compras', 'TXT')" />
+        <p-button label="Validar facturas en SUNAT" icon="pi pi-shield" severity="secondary" [outlined]="true" [loading]="ocupado() === 'validez'" (onClick)="validarFacturas()" />
       </div>
+      @if (validez(); as v) {
+        <div class="as-tarjeta validacion" [class.ok]="!v.error && !v.observados?.length" role="status">
+          <div class="cabeza">
+            <i [class]="!v.error && !v.observados?.length ? 'pi pi-check-circle' : 'pi pi-exclamation-triangle'" aria-hidden="true"></i>
+            <b>{{ v.conformes }} conforme{{ v.conformes === 1 ? '' : 's' }} en SUNAT@if (v.observados?.length) {, {{ v.observados!.length }} por revisar }</b>
+            <span class="as-espacio"></span>
+            <p-button icon="pi pi-times" [text]="true" severity="secondary" size="small" (onClick)="validez.set(null)" ariaLabel="Cerrar" />
+          </div>
+          @if (v.error) { <p>{{ v.error }}</p> }
+          @if (v.observados?.length) {
+            <ul>@for (c of v.observados; track c.id) { <li><a [routerLink]="['/compras', c.id]" class="as-codigo">{{ c.documento }}</a> de {{ c.proveedor }}: {{ c.validez?.mensaje }}</li> }</ul>
+          }
+        </div>
+      }
+      <as-comparacion-sire [libro]="'COMPRAS'" [periodo]="periodo" />
       @if (r.advertencias?.length) {
         <div class="as-tarjeta advertencias"><b>Revisa antes de declarar:</b><ul>@for (a of r.advertencias; track $index) { <li>{{ a }}</li> }</ul></div>
       }

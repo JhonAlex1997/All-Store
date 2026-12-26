@@ -72,6 +72,19 @@ import { etiquetaTipoCompra } from './compras-reglas';
             <dt>No gravado</dt><dd class="as-monto">{{ c.noGravado | soles }}</dd>
             <dt class="total">Total</dt><dd class="total as-monto">{{ c.total | soles }}</dd>
           </dl>
+          @if (consultable(c)) {
+            <div class="validez" [class.ok]="c.validez?.conforme" [class.mal]="c.validez && !c.validez.comprobanteValido" role="status">
+              <h2>Validez en SUNAT</h2>
+              @if (c.validez; as v) {
+                <p><i [class]="v.conforme ? 'pi pi-check-circle' : 'pi pi-exclamation-triangle'" aria-hidden="true"></i> {{ v.mensaje }}</p>
+                @if (v.observaciones) { <p class="as-sutil">SUNAT observa: {{ v.observaciones }}</p> }
+                <small class="as-sutil">Consultado {{ v.fecha | fechaLima: 'fecha-hora' }}</small>
+              } @else { <p class="as-sutil">Aún no se consulta si este documento es válido.</p> }
+              @if (errorValidez()) { <p class="as-error" role="alert">{{ errorValidez() }}</p> }
+              <p-button [label]="c.validez ? 'Volver a consultar' : 'Validar en SUNAT'" icon="pi pi-shield" size="small" severity="secondary" [outlined]="true"
+                        [loading]="validando()" (onClick)="validar(c)" />
+            </div>
+          }
         </section>
       </div>
 
@@ -109,6 +122,9 @@ import { etiquetaTipoCompra } from './compras-reglas';
     dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .4rem 1rem; margin: 0; font-size: 13.5px;
       dt { color: var(--as-texto-suave); } dd { margin: 0; text-align: right; }
       .total { font-weight: 700; font-size: 1.05rem; color: var(--as-texto); border-top: 1px solid var(--as-borde); padding-top: .35rem; } }
+    .validez { margin-top: 1rem; padding: .8rem; border-radius: 8px; background: #fff8e6; font-size: 13px;
+      &.ok { background: #eef7f0; .pi-check-circle { color: #2e7d4f; } } &.mal { background: #fdecec; }
+      h2 { margin: 0 0 .4rem; } p { margin: 0 0 .4rem; } small { display: block; margin-bottom: .6rem; } }
     .obs { font-size: 13px; margin: .8rem 0 0; }
     .ayuda { font-size: 13px; color: var(--as-texto-suave); margin: 0 0 .8rem; }
     @media (max-width: 900px) { .disposicion { grid-template-columns: minmax(0, 1fr); } }
@@ -127,6 +143,8 @@ export class CompraDetalle {
   protected readonly anulando = signal(false);
   protected readonly ocupado = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly validando = signal(false);
+  protected readonly errorValidez = signal<string | null>(null);
   protected motivo = '';
   private clave = nuevaClave();
 
@@ -135,6 +153,7 @@ export class CompraDetalle {
       const id = Number(this.id());
       this.compra.set(null);
       this.noDisponible.set(null);
+      this.errorValidez.set(null);
       this.api.compraObtener({ id }, new HttpContext().set(SIN_AVISO, true))
         .then((c) => this.compra.set(c))
         .catch((e) => this.noDisponible.set(mensajeDeError(e)));
@@ -150,6 +169,25 @@ export class CompraDetalle {
   protected tipoTexto(tipo?: string): string {
     const t = (tipo ?? '').toUpperCase();
     return t.startsWith('INSUMO') ? 'Insumo' : t.startsWith('PRENDA') ? 'Prenda' : 'Gasto';
+  }
+
+  /** SUNAT responde por facturas y boletas; lo anulado ya no interesa. */
+  protected consultable(c: CompraResponse): boolean {
+    return c.estado !== 'ANULADA' && (c.tipoDocumento === 'FACTURA' || c.tipoDocumento === 'BOLETA');
+  }
+
+  protected async validar(c: CompraResponse): Promise<void> {
+    if (!c.id || this.validando()) return;
+    this.validando.set(true);
+    this.errorValidez.set(null);
+    try {
+      const respuesta = await this.api.compraValidar({ id: c.id }, new HttpContext().set(SIN_AVISO, true));
+      if (this.compra()?.id === c.id) this.compra.set(respuesta);
+    } catch (e) {
+      this.errorValidez.set(mensajeDeError(e));
+    } finally {
+      this.validando.set(false);
+    }
   }
 
   protected abrirAnular(): void {

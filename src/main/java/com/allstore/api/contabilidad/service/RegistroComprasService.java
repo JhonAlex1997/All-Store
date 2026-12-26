@@ -47,6 +47,7 @@ public class RegistroComprasService {
         Empresa empresa = empresaService.obtenerEntidad();
         List<String> advertencias = new ArrayList<>();
         List<RegistroComprasResponse.Registro> registros = new ArrayList<>();
+        List<String> sinValidez = new ArrayList<>();
         long fuera = 0;
         for (Compra c : compraRepository.delPeriodo(periodo.toString())) {
             if (Compra.ANULADA.equals(c.getEstado())) {
@@ -56,10 +57,17 @@ public class RegistroComprasService {
                 fuera++;
                 continue;
             }
+            if (c.getValidez() != null && !c.getValidez().comprobanteValido()) {
+                sinValidez.add(c.getDocumento() + " de " + c.getProveedor().getRazonSocial());
+            }
             registros.add(new RegistroComprasResponse.Registro(c.getId(), c.getFechaEmision(), c.getTipoDocumento().getCodigo(),
                     c.getSerie(), c.getNumero(), c.getProveedor().getTipoDocumento().getCodigoSunat(),
                     c.getProveedor().getNumeroDocumento(), c.getProveedor().getRazonSocial(), c.getBaseGravada(), c.getIgv(),
                     c.getNoGravado(), c.getTotal(), "PEN", PROPUESTOS.contains(c.getTipoDocumento()), clasificacion(c)));
+        }
+        if (!sinValidez.isEmpty()) {
+            advertencias.add(sinValidez.size() + " documento(s) que SUNAT no reconoce como válidos: " + String.join(", ", sinValidez)
+                    + ". No sustentan crédito fiscal: revísalos en Compras antes de declarar");
         }
         long noPropuestos = registros.stream().filter(r -> !r.propuestoPorSunat()).count();
         if (noPropuestos > 0) {

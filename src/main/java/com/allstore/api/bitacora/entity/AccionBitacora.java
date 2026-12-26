@@ -41,7 +41,12 @@ public enum AccionBitacora {
 
     // Configuración del emisor
     EMPRESA_MODIFICADA("Cambió los datos de la empresa"),
-    SERIE_MODIFICADA("Cambió una serie de numeración");
+    SERIE_MODIFICADA("Cambió una serie de numeración"),
+
+    // Datos que salen del sistema
+    RESPALDO_CREADO("Hizo una copia de seguridad"),
+    RESPALDO_DESCARGADO("Descargó una copia de seguridad"),
+    PAQUETE_CONTADOR("Descargó los comprobantes del mes para el contador");
 
     private final String descripcion;
 }

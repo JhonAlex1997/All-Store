@@ -12,6 +12,8 @@ import { TagModule } from 'primeng/tag';
 import { RegistroComprasResponse } from '../../core/api/models/registro-compras-response';
 import { RegistroVentasResponse } from '../../core/api/models/registro-ventas-response';
 import { ValidacionSireResponse } from '../../core/api/models/validacion-sire-response';
+import { ValidezPeriodoResponse } from '../../core/api/models/validez-periodo-response';
+import { CompraControllerService } from '../../core/api/services/compra-controller.service';
 import { RegistroComprasControllerService } from '../../core/api/services/registro-compras-controller.service';
 import { RegistroVentasControllerService } from '../../core/api/services/registro-ventas-controller.service';
 import { mensajeDeError } from '../../core/http/error-api';
@@ -19,6 +21,7 @@ import { SIN_AVISO } from '../../core/http/errores.interceptor';
 import { FechaLimaPipe } from '../../shared/formato/fecha-lima.pipe';
 import { SolesPipe } from '../../shared/formato/soles.pipe';
 import { descargar } from '../../shared/impresion/descargar';
+import { ComparacionSire } from './comparacion-sire';
 import { ContabilidadService, LibroDiario, mesLima } from './contabilidad.service';
 
 type Pestana = 'ventas' | 'compras' | 'diario';
@@ -45,7 +48,7 @@ const TIPOS: Record<string, string> = { '01': 'Factura', '03': 'Boleta', '07': '
  */
 @Component({
   selector: 'as-contabilidad-pagina',
-  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, TableModule, TabsModule, TagModule, FechaLimaPipe, SolesPipe],
+  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, TableModule, TabsModule, TagModule, FechaLimaPipe, SolesPipe, ComparacionSire],
   templateUrl: './contabilidad-pagina.html',
   styleUrl: './contabilidad-pagina.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +56,7 @@ const TIPOS: Record<string, string> = { '01': 'Factura', '03': 'Boleta', '07': '
 export class ContabilidadPagina {
   private readonly ventasApi = inject(RegistroVentasControllerService);
   private readonly comprasApi = inject(RegistroComprasControllerService);
+  private readonly comprasProveedorApi = inject(CompraControllerService);
   private readonly servicio = inject(ContabilidadService);
   private readonly avisos = inject(MessageService);
 
@@ -65,6 +69,7 @@ export class ContabilidadPagina {
   protected readonly compras = signal<RegistroComprasResponse | null>(null);
   protected readonly diario = signal<LibroDiario | null>(null);
   protected readonly validacion = signal<{ registro: Pestana; resultado: ValidacionSireResponse } | null>(null);
+  protected readonly validez = signal<ValidezPeriodoResponse | null>(null);
   protected readonly ocupado = signal<string | null>(null);
   protected readonly abiertos = signal<Set<number>>(new Set());
 
@@ -85,6 +90,7 @@ export class ContabilidadPagina {
     this.compras.set(null);
     this.diario.set(null);
     this.validacion.set(null);
+    this.validez.set(null);
     void this.cargar();
   }
 
@@ -130,6 +136,27 @@ export class ContabilidadPagina {
       const { archivo, nombre } = await this.servicio.descargar(ruta, { periodo: this.periodo, formato },
         `${registro}-${this.periodo}.${formato.toLowerCase()}`);
       descargar(archivo, nombre);
+    });
+  }
+
+  protected async bajarPaquete(pdf: boolean): Promise<void> {
+    await this.trabajando(`paquete-${pdf}`, async () => {
+      const { archivo, nombre } = await this.servicio.descargar('/api/contabilidad/paquete', { periodo: this.periodo, pdf: String(pdf) },
+        `comprobantes-${this.periodo}.zip`);
+      descargar(archivo, nombre);
+    });
+  }
+
+  /** Pregunta a SUNAT por las facturas y boletas de compra del mes; el registro se recarga con sus advertencias. */
+  protected async validarFacturas(): Promise<void> {
+    await this.trabajando('validez', async () => {
+      const periodo = this.periodo;
+      const resultado = await this.comprasProveedorApi.compraValidarPeriodo({ periodo }, new HttpContext().set(SIN_AVISO, true));
+      if (periodo !== this.periodo) return;
+      this.validez.set(resultado);
+      // Se reemplaza sin vaciarlo antes, para no perder una comparación con el SIRE que esté en pantalla.
+      const registro = await this.comprasApi.registroComprasRegistro({ periodo }, new HttpContext().set(SIN_AVISO, true));
+      if (periodo === this.periodo) this.compras.set(registro);
     });
   }
 

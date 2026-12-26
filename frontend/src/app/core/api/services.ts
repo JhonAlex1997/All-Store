@@ -20,9 +20,11 @@ export { CampanaControllerService } from './services/campana-controller.service'
 export { VentaControllerService } from './services/venta-controller.service';
 export { EntregaControllerService } from './services/entrega-controller.service';
 export { SunatControllerService } from './services/sunat-controller.service';
+export { RespaldoControllerService } from './services/respaldo-controller.service';
 export { SeparacionControllerService } from './services/separacion-controller.service';
 export { ProduccionControllerService } from './services/produccion-controller.service';
 export { GuiaRemisionControllerService } from './services/guia-remision-controller.service';
+export { SireControllerService } from './services/sire-controller.service';
 export { CompraControllerService } from './services/compra-controller.service';
 export { CajaControllerService } from './services/caja-controller.service';
 export { AuthControllerService } from './services/auth-controller.service';
@@ -34,5 +36,6 @@ export { MarcaControllerService } from './services/marca-controller.service';
 export { ConsultaPublicaControllerService } from './services/consulta-publica-controller.service';
 export { RegistroVentasControllerService } from './services/registro-ventas-controller.service';
 export { RegistroComprasControllerService } from './services/registro-compras-controller.service';
+export { PaqueteContadorControllerService } from './services/paquete-contador-controller.service';
 export { LibroDiarioControllerService } from './services/libro-diario-controller.service';
 export { BitacoraControllerService } from './services/bitacora-controller.service';

@@ -401,6 +401,12 @@ honorarios, ticket u otro) con sus líneas. Cada línea es una **prenda** (entra
   Compras: el de emisión o hasta 12 meses después.
 - `POST /api/compras/{id}/anular` saca del stock lo que entró (si ya se vendió o se usó, no se puede).
 
+**Validez ante SUNAT.** `POST /api/compras/{id}/validez` pregunta a SUNAT si la factura o boleta del proveedor existe con esa
+serie, número, fecha y total, y si su RUC está activo y habido; `POST /api/compras/validez?periodo=2026-11` lo hace con
+todas las del mes que aún no están conformes. La respuesta queda en la compra y el Registro de Compras advierte las que
+SUNAT no reconoce. Necesita `SUNAT_VALIDEZ_CLIENT_ID` y `SUNAT_VALIDEZ_CLIENT_SECRET`, que se generan en el menú SOL
+(consulta integrada de validez del comprobante de pago). SUNAT no tiene entorno de pruebas para este servicio.
+
 ## Producción
 
 `/api/produccion/ordenes` (ADMIN y ALMACENERO). Una orden por modelo con las tallas y colores a producir:
@@ -614,6 +620,33 @@ Métricas propias, además de las automáticas (solicitudes HTTP con percentiles
 el servidor se apaga, nada dentro de él puede avisar) y, si se quiere ver tendencias, Prometheus +
 Grafana leyendo `/actuator/prometheus`.
 
+## Copias de seguridad
+
+La base se copia sola cada 12 horas con `pg_dump` (la herramienta oficial de PostgreSQL). Si el equipo estuvo apagado,
+la copia se hace al encenderlo. Cada una se lee completa antes de darla por buena; las que fallan salen como alerta
+**crítica**. Se guardan todas las de los últimos 30 días y la última de cada mes durante un año.
+
+| Variable del `.env` | Para qué |
+| --- | --- |
+| `RESPALDO_CARPETA` | Dónde se guardan (`respaldos`, dentro del proyecto) |
+| `RESPALDO_SEGUNDA_CARPETA` | **Recomendada**: USB, disco de red o carpeta de Drive u OneDrive. Sin ella, si falla el disco se pierden la base y sus copias |
+| `RESPALDO_CADA_HORAS`, `RESPALDO_CONSERVAR_DIAS`, `RESPALDO_CONSERVAR_MESES` | Frecuencia y retención |
+| `RESPALDO_HERRAMIENTAS` | Carpeta de `pg_dump`, si no se encuentra sola |
+
+En **Monitoreo** se ven, se descargan y se puede pedir una en el momento (`/api/sistema/respaldos`, solo ADMIN; queda en la
+bitácora). Una copia contiene todos los datos del negocio: guárdala como guardarías la caja.
+
+**No están en la copia:** el archivo `.env` (claves) y el certificado digital `.p12`. Guárdalos aparte, en un lugar seguro.
+
+**Restaurar** (reemplaza los datos, por eso no se hace desde la pantalla). Con la aplicación apagada, en una base nueva:
+
+```bash
+createdb -U postgres allstore_restaurada
+pg_restore -U postgres --exit-on-error --no-owner -d allstore_restaurada respaldos/allstore_AAAAMMDD-HHMMSS.dump
+```
+
+Luego apunta `DB_URL` a `allstore_restaurada` y arranca. La base anterior queda intacta hasta comprobar que todo está bien.
+
 ## Representación impresa
 
 `GET /api/ventas/{id}/pdf?formato=TICKET` (80 mm, impresora térmica) o `formato=A4`. Responde el
@@ -716,6 +749,18 @@ antes los errores de formato.
 **Plazos del SIRE** (obligatorio para todos desde el 1 de junio de 2026): la propuesta de un periodo se genera desde
 el **día 8 del mes siguiente**; ambos registros (RVIE y RCE) lo indican en sus advertencias. En el SIRE se puede
 aceptar la propuesta, complementarla o reemplazarla con el archivo plano.
+
+**Comparar con la propuesta de SUNAT.** `POST /api/contabilidad/sire/VENTAS/propuesta?periodo=2026-11` (o `COMPRAS`) la pide
+al SIRE y devuelve un ticket; `GET .../propuesta/{ticket}?periodo=2026-11` informa el avance y, cuando SUNAT termina, la
+comparación: lo que coincide, lo que solo está en SUNAT, lo que solo está en el sistema y los importes distintos. Necesita
+`SUNAT_SIRE_CLIENT_ID` y `SUNAT_SIRE_CLIENT_SECRET` (credenciales de API del menú SOL) además del usuario y la clave SOL.
+Solo lee: **aceptar o reemplazar la propuesta y generar el registro se hace en el portal del SIRE**, porque tiene efecto tributario.
+
+## Paquete mensual para el contador
+
+`GET /api/contabilidad/paquete?periodo=2026-11` (solo ADMIN) descarga un ZIP con el **XML** firmado, la constancia de SUNAT
+(**CDR**) y el **PDF** de cada factura, boleta y nota del mes, el XML y CDR de las guías y de las bajas (van con el mes de lo que
+anulan), y `resumen.csv` con el estado de cada documento. Con `&pdf=false` sale más rápido y liviano. Queda en la bitácora.
 
 ## Asientos contables (libro diario y mayor)
 

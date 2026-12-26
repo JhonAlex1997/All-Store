@@ -18,7 +18,12 @@ import { CompraObtener$Params } from '../fn/compra-controller/compra-obtener';
 import { compraRegistrar } from '../fn/compra-controller/compra-registrar';
 import { CompraRegistrar$Params } from '../fn/compra-controller/compra-registrar';
 import { CompraResponse } from '../models/compra-response';
+import { compraValidar } from '../fn/compra-controller/compra-validar';
+import { CompraValidar$Params } from '../fn/compra-controller/compra-validar';
+import { compraValidarPeriodo } from '../fn/compra-controller/compra-validar-periodo';
+import { CompraValidarPeriodo$Params } from '../fn/compra-controller/compra-validar-periodo';
 import { PageResponseCompraResponse } from '../models/page-response-compra-response';
+import { ValidezPeriodoResponse } from '../models/validez-periodo-response';
 
 @Injectable({ providedIn: 'root' })
 export class CompraControllerService extends BaseService {
@@ -76,6 +81,31 @@ export class CompraControllerService extends BaseService {
     return resp.then((r: StrictHttpResponse<CompraResponse>): CompraResponse => r.body);
   }
 
+  /** Path part for operation `compraValidar()` */
+  static readonly CompraValidarPath = '/api/compras/{id}/validez';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `compraValidar()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  compraValidar$Response(params: CompraValidar$Params, context?: HttpContext): Promise<StrictHttpResponse<CompraResponse>> {
+    const obs = compraValidar(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `compraValidar$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  compraValidar(params: CompraValidar$Params, context?: HttpContext): Promise<CompraResponse> {
+    const resp = this.compraValidar$Response(params, context);
+    return resp.then((r: StrictHttpResponse<CompraResponse>): CompraResponse => r.body);
+  }
+
   /** Path part for operation `compraAnular()` */
   static readonly CompraAnularPath = '/api/compras/{id}/anular';
 
@@ -99,6 +129,31 @@ export class CompraControllerService extends BaseService {
   compraAnular(params: CompraAnular$Params, context?: HttpContext): Promise<CompraResponse> {
     const resp = this.compraAnular$Response(params, context);
     return resp.then((r: StrictHttpResponse<CompraResponse>): CompraResponse => r.body);
+  }
+
+  /** Path part for operation `compraValidarPeriodo()` */
+  static readonly CompraValidarPeriodoPath = '/api/compras/validez';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `compraValidarPeriodo()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  compraValidarPeriodo$Response(params: CompraValidarPeriodo$Params, context?: HttpContext): Promise<StrictHttpResponse<ValidezPeriodoResponse>> {
+    const obs = compraValidarPeriodo(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `compraValidarPeriodo$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  compraValidarPeriodo(params: CompraValidarPeriodo$Params, context?: HttpContext): Promise<ValidezPeriodoResponse> {
+    const resp = this.compraValidarPeriodo$Response(params, context);
+    return resp.then((r: StrictHttpResponse<ValidezPeriodoResponse>): ValidezPeriodoResponse => r.body);
   }
 
   /** Path part for operation `compraObtener()` */

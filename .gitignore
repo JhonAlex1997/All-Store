@@ -50,3 +50,7 @@ docs/marca/
 
 # Resultados de las pruebas de rendimiento (estado con usuarios de prueba y mediciones locales)
 perf/resultados/
+
+# Copias de seguridad de la base (contienen todos los datos del negocio)
+respaldos/
+*.dump
