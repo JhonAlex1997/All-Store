@@ -17,8 +17,9 @@
     <p-button label="WhatsApp" icon="pi pi-whatsapp" severity="secondary" [outlined]="true" (onClick)="abrir('whatsapp')" />
     <p-button label="Correo" icon="pi pi-envelope" severity="secondary" [outlined]="true" (onClick)="abrir('correo')" />
     <span class="separador"></span>
-    @if (puedeNotaCredito()) {
+    @if (puedeEmitirNota()) {
       <p-button label="Devolución / nota de crédito" icon="pi pi-replay" (onClick)="abrir('nota')" />
+      <p-button label="Nota de débito" icon="pi pi-plus-circle" severity="secondary" [outlined]="true" (onClick)="abrir('debito')" />
     }
     @if (puedeConvertir()) {
       <p-button label="Convertir en boleta o factura" icon="pi pi-sync" (onClick)="abrir('convertir')" />
@@ -71,7 +72,7 @@
       <h2>Detalle</h2>
       <p-table [value]="v.detalles ?? []" styleClass="p-datatable-sm">
         <ng-template #header>
-          <tr><th>Prenda</th><th class="derecha">Cant.</th><th class="derecha">Precio</th><th class="derecha">Descuento</th><th class="derecha">Importe</th></tr>
+          <tr><th>{{ v.tipoComprobante === 'NOTA_DEBITO' ? 'Concepto' : 'Prenda' }}</th><th class="derecha">Cant.</th><th class="derecha">Precio</th><th class="derecha">Descuento</th><th class="derecha">Importe</th></tr>
         </ng-template>
         <ng-template #body let-d>
           <tr>
@@ -87,6 +88,8 @@
       <div class="totales">
         @if ((v.opGratuitas ?? 0) > 0) { <div><span>Op. gratuita (regalos)</span><span>{{ v.opGratuitas | soles }}</span></div> }
         @if ((v.totalDescuento ?? 0) > 0) { <div><span>Descuentos</span><span>− {{ v.totalDescuento | soles }}</span></div> }
+        @if ((v.opInafectas ?? 0) > 0) { <div><span>Op. inafectas</span><span>{{ v.opInafectas | soles }}</span></div> }
+        @if ((v.opExoneradas ?? 0) > 0) { <div><span>Op. exoneradas</span><span>{{ v.opExoneradas | soles }}</span></div> }
         <div><span>Op. gravadas</span><span>{{ v.opGravadas | soles }}</span></div>
         <div><span>IGV (18%)</span><span>{{ v.totalIgv | soles }}</span></div>
         <div class="total"><span>Total</span><span>{{ v.total | soles }}</span></div>
@@ -119,6 +122,7 @@
       <div class="as-tarjeta">
         <h2>Relacionados</h2>
         @if (v.comprobanteOrigen) { <p class="dato">Modifica a <a (click)="irANumero(v.comprobanteOrigen)">{{ v.comprobanteOrigen }}</a>
+          @if (v.motivoNotaDebito) { <br /><span>{{ etiquetaMotivoDebito(v.motivoNotaDebito) }}</span> }
           @if (v.sustento) { <br /><span class="as-sutil">{{ v.sustento }}</span> }</p> }
         @for (n of v.notasCredito ?? []; track n) { <p class="dato">Nota de crédito <a (click)="irANumero(n)">{{ n }}</a></p> }
         @for (n of v.notasDebito ?? []; track n) { <p class="dato">Nota de débito <a (click)="irANumero(n)">{{ n }}</a></p> }
@@ -198,6 +202,10 @@
       <p-button label="Emitir nota de crédito" icon="pi pi-check" [loading]="ocupado() === 'nota'" (onClick)="emitirNota()" />
     </ng-template>
   </p-dialog>
+
+  <!-- Nota de débito -->
+  <as-nota-debito-dialogo [venta]="v" [visible]="dialogo() === 'debito'" (visibleChange)="$event || dialogo.set(null)"
+                          (emitida)="notaDebitoEmitida($event)" />
 
   <!-- Convertir nota de venta -->
   <p-dialog [visible]="dialogo() === 'convertir'" (visibleChange)="$event || dialogo.set(null)" [modal]="true" [draggable]="false"

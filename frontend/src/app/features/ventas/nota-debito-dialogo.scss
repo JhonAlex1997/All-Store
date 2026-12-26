@@ -1,0 +1,28 @@
+.campos { display: flex; flex-direction: column; gap: 1rem; }
+.intro { margin: 0; }
+.titulo { font-weight: 600; font-size: 13px; }
+
+.concepto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px 180px auto;
+  gap: .4rem;
+  align-items: center;
+
+  .fijo { font-size: 13px; color: var(--as-texto-suave); padding-left: .5rem; }
+  ::ng-deep .p-inputnumber, ::ng-deep .p-inputnumber-input { width: 100%; }
+}
+
+.resumen {
+  padding: .75rem 1rem;
+  border-radius: 10px;
+  background: var(--as-rosa-claro);
+  font-variant-numeric: tabular-nums;
+
+  div { display: flex; justify-content: space-between; padding: .1rem 0; }
+  .total { font-size: 1.25rem; font-weight: 700; }
+}
+
+@media (max-width: 640px) {
+  .concepto { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-bottom: .6rem; border-bottom: 1px solid var(--as-borde); }
+  .concepto .descripcion { grid-column: 1 / -1; }
+}

@@ -31,10 +31,12 @@ import { SolesPipe } from '../../shared/formato/soles.pipe';
 import { abrirPdf, imprimirPdf } from '../../shared/impresion/imprimir-pdf';
 import { esRucValido } from '../../shared/sunat/ruc';
 import { TipoComprobante, TIPOS_COMPROBANTE } from '../../shared/sunat/tipos';
+import { NotaDebitoDialogo } from './nota-debito-dialogo';
+import { etiquetaMotivoDebito } from './nota-debito-reglas';
 import { ESTADOS_SUNAT, ESTADOS_VENTA, etiquetaDocumento, etiquetaMetodo, METODOS_PAGO, MetodoPago } from '../../shared/ventas/etiquetas-venta';
 
 type MotivoNota = NotaCreditoRequest['motivo'];
-type Dialogo = 'anular' | 'nota' | 'convertir' | 'whatsapp' | 'correo' | null;
+type Dialogo = 'anular' | 'nota' | 'debito' | 'convertir' | 'whatsapp' | 'correo' | null;
 
 const MOTIVOS_NOTA: { valor: MotivoNota; etiqueta: string; ayuda: string; soloFactura?: boolean }[] = [
   { valor: 'DEVOLUCION_POR_ITEM', etiqueta: 'Devolución de algunas prendas', ayuda: 'El cliente devuelve parte de lo que compró.' },
@@ -47,7 +49,7 @@ const MOTIVOS_NOTA: { valor: MotivoNota; etiqueta: string; ayuda: string; soloFa
 @Component({
   selector: 'as-venta-detalle',
   imports: [FormsModule, RouterLink, ButtonModule, DialogModule, InputTextModule, MessageModule, SelectModule, TableModule,
-    TagModule, FechaLimaPipe, SolesPipe],
+    TagModule, FechaLimaPipe, SolesPipe, NotaDebitoDialogo],
   templateUrl: './venta-detalle.html',
   styleUrl: './venta-detalle.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,12 +78,14 @@ export class VentaDetalle {
   protected readonly metodosPago = METODOS_PAGO;
   protected readonly etiquetaMetodo = etiquetaMetodo;
   protected readonly etiquetaDocumento = etiquetaDocumento;
+  protected readonly etiquetaMotivoDebito = etiquetaMotivoDebito;
 
   protected readonly tipo = computed(() => this.venta()?.tipoComprobante ?? null);
   protected readonly esElectronico = computed(() => this.tipo() === 'BOLETA' || this.tipo() === 'FACTURA');
   protected readonly vigente = computed(() => this.venta()?.estado === 'EMITIDO');
   protected readonly rechazado = computed(() => this.venta()?.sunat?.estado === 'RECHAZADO');
-  protected readonly puedeNotaCredito = computed(() => this.vigente() && this.esElectronico() && !this.rechazado());
+  /** Nota de crédito o de débito: sobre una boleta o factura vigente que SUNAT no rechazó. */
+  protected readonly puedeEmitirNota = computed(() => this.vigente() && this.esElectronico() && !this.rechazado());
   protected readonly puedeConvertir = computed(() => this.vigente() && this.tipo() === 'NOTA_VENTA');
   protected readonly puedeAnular = computed(() => this.esAdmin && this.vigente());
   protected readonly puedeReenviarSunat = computed(() => {
@@ -251,6 +255,11 @@ export class VentaDetalle {
       this.avisos.add({ severity: 'success', summary: 'Nota de crédito emitida', detail: nota.numero });
       await this.router.navigate(['/ventas', nota.id]);
     });
+  }
+
+  protected async notaDebitoEmitida(nota: VentaResponse): Promise<void> {
+    this.avisos.add({ severity: 'success', summary: 'Nota de débito emitida', detail: nota.numero });
+    await this.router.navigate(['/ventas', nota.id]);
   }
 
   protected async buscarCliente(): Promise<void> {

@@ -1,0 +1,83 @@
+<p-dialog [visible]="visible()" (visibleChange)="visible.set($event)" (onShow)="alAbrir()" [modal]="true" [draggable]="false"
+          [closeOnEscape]="!enviando()" [header]="'Nota de débito sobre ' + venta().numero" [style]="{ width: 'min(680px, 96vw)' }">
+  <div class="campos">
+    <p class="as-sutil intro">Cobra un monto adicional al cliente. No mueve prendas y el dinero entra a tu caja abierta.</p>
+
+    <div class="as-campo">
+      <label for="d-motivo">Motivo</label>
+      <p-select inputId="d-motivo" [options]="motivos" [ngModel]="motivo()" (ngModelChange)="cambiarMotivo($event)"
+                optionLabel="etiqueta" optionValue="valor" appendTo="body" />
+      <small class="as-ayuda">{{ datosMotivo().ayuda }}</small>
+    </div>
+
+    <div class="as-campo">
+      <label for="d-sustento">Sustento</label>
+      <input pInputText id="d-sustento" [ngModel]="sustento()" (ngModelChange)="sustento.set($event)" maxlength="250"
+             placeholder="Por qué se le cobra; sale impreso en la nota" />
+    </div>
+
+    <div class="as-campo">
+      <span class="titulo">¿Qué se cobra?</span>
+      @for (c of conceptos(); track $index; let i = $index) {
+        <div class="concepto">
+          <input pInputText class="descripcion" [ngModel]="c.descripcion" (ngModelChange)="actualizar(i, { descripcion: $event })"
+                 maxlength="250" [placeholder]="datosMotivo().ejemplo" [attr.aria-label]="'Concepto ' + (i + 1)" />
+          <p-inputnumber [ngModel]="c.monto" (ngModelChange)="actualizar(i, { monto: $event })"
+                         (onInput)="actualizar(i, { monto: $any($event.value) })" mode="currency" currency="PEN" locale="es-PE"
+                         [min]="0" [minFractionDigits]="2" [maxFractionDigits]="2" placeholder="Monto"
+                         [ariaLabel]="'Monto del concepto ' + (i + 1)" />
+          @if (esPenalidad()) {
+            <span class="fijo">Sin IGV</span>
+          } @else {
+            <p-select [options]="afectaciones" [ngModel]="c.afectacion" (ngModelChange)="actualizar(i, { afectacion: $event })"
+                      optionLabel="etiqueta" optionValue="valor" appendTo="body" [ariaLabel]="'IGV del concepto ' + (i + 1)" />
+          }
+          @if (conceptos().length > 1) {
+            <p-button icon="pi pi-trash" [text]="true" severity="secondary" (onClick)="quitar(i)" [ariaLabel]="'Quitar concepto ' + (i + 1)" />
+          }
+        </div>
+      }
+      @if (conceptos().length < 20) {
+        <div><p-button label="Agregar otro concepto" icon="pi pi-plus" size="small" [text]="true" (onClick)="agregar()" /></div>
+      }
+    </div>
+
+    <div class="as-rejilla">
+      <div class="as-campo">
+        <label for="d-metodo">Paga con</label>
+        <p-select inputId="d-metodo" [options]="metodos" [ngModel]="metodo()" (ngModelChange)="metodo.set($event)"
+                  optionLabel="etiqueta" optionValue="valor" appendTo="body" />
+      </div>
+      @if (metodo() === 'EFECTIVO') {
+        <div class="as-campo">
+          <label for="d-recibido">Recibido (opcional)</label>
+          <p-inputnumber inputId="d-recibido" [ngModel]="recibido()" (ngModelChange)="recibido.set($event)"
+                         (onInput)="recibido.set($any($event.value))" mode="currency" currency="PEN"
+                         locale="es-PE" [min]="0" [minFractionDigits]="2" [maxFractionDigits]="2" placeholder="¿Con cuánto paga?" />
+        </div>
+      } @else {
+        <div class="as-campo">
+          <label for="d-referencia">N° de operación (opcional)</label>
+          <input pInputText id="d-referencia" [ngModel]="referencia()" (ngModelChange)="referencia.set($event)" maxlength="50" />
+        </div>
+      }
+      <div class="as-campo">
+        <label for="d-serie">Serie</label>
+        <p-select inputId="d-serie" [options]="series()" [ngModel]="serieId()" (ngModelChange)="serieId.set($event)"
+                  optionLabel="codigo" optionValue="id" placeholder="Sin serie de ND" appendTo="body" />
+      </div>
+    </div>
+
+    <div class="resumen">
+      <div><span>{{ totales().igv > 0 ? 'Incluye IGV (18%)' : 'IGV' }}</span><span>{{ totales().igv | soles }}</span></div>
+      <div class="total"><span>Total a cobrar</span><span>{{ totales().total | soles }}</span></div>
+      @if (metodo() === 'EFECTIVO' && vuelto() > 0) { <div><span>Vuelto</span><b>{{ vuelto() | soles }}</b></div> }
+    </div>
+    @if (error(); as e) { <small class="as-error" role="alert">{{ e }}</small> }
+  </div>
+
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" [text]="true" [disabled]="enviando()" (onClick)="visible.set(false)" />
+    <p-button label="Emitir nota de débito" icon="pi pi-check" [loading]="enviando()" (onClick)="emitir()" />
+  </ng-template>
+</p-dialog>
