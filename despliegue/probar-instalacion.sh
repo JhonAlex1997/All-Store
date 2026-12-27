@@ -13,6 +13,8 @@ tar -xzf "$PAQUETE" -C "$TMP" --strip-components=1
 # shellcheck source=despliegue/comun.sh
 . "$TMP/comun.sh"
 echo "127.0.0.1 $DOMINIO" >> /etc/hosts
+# Las máquinas del CI traen Apache; el servidor de verdad se entrega vacío.
+systemctl disable --now apache2 2>/dev/null || true
 
 comprobar() { # descripción, valor esperado, valor obtenido
     if [ "$2" = "$3" ]; then echo "  ok   $1"; else echo "  FALLA $1: se esperaba «$2» y llegó «$3»" >&2; exit 1; fi

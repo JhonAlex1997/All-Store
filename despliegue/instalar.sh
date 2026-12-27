@@ -94,6 +94,9 @@ for p in ${PUERTOS_SSH:-22} 80 443; do ufw allow "$p/tcp" >/dev/null; done
 ufw --force enable
 
 decir "Servidor web y https"
+# Muchos proveedores entregan el servidor con Apache: sin esto, Nginx fallaría sin decir por qué.
+OCUPADO=$(ss -ltnpH '( sport = :80 or sport = :443 )' | grep -v '"nginx"' | sed -n 's/.*users:(("\([^"]*\)".*/\1/p' | sort -u | paste -sd' ' || true)
+[ -z "$OCUPADO" ] || fallar "otro programa ya usa el puerto web ($OCUPADO). Si no lo necesitas, apágalo con «sudo systemctl disable --now $OCUPADO» y vuelve a ejecutar este mismo comando"
 install -d -m 755 /var/www/letsencrypt
 install -m 644 "$AQUI/nginx-cabeceras.conf" /etc/nginx/snippets/allstore-cabeceras.conf
 rm -f /etc/nginx/sites-enabled/default
@@ -103,7 +106,7 @@ publicar() {
     ln -sfn /etc/nginx/sites-available/allstore /etc/nginx/sites-enabled/allstore
     nginx -t
     systemctl enable nginx
-    systemctl restart nginx
+    systemctl restart nginx || { journalctl -u nginx -n 20 --no-pager >&2; fallar "Nginx no arrancó; el motivo está arriba"; }
 }
 if [ "$PRUEBA" = si ]; then
     CERT=/etc/nginx/allstore-prueba
