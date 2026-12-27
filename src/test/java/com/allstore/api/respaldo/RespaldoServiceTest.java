@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -128,6 +129,31 @@ class RespaldoServiceTest {
     }
 
     @Test
+    void avisaSiLasCopiasDejanDeSalirDelServidor() throws Exception {
+        Path marca = carpeta.resolve("subida-ok");
+        RespaldoProperties propiedades = new RespaldoProperties(true, carpeta.toString(), null, 12, 30, 12, marca.toString(), herramientas);
+        RespaldoService servicio = new RespaldoService(propiedades, new HerramientasPostgres(url, usuario, password, propiedades), bitacora, transacciones);
+        LocalDateTime copia = LocalDateTime.of(2026, 12, 1, 8, 0);
+        assertThat(servicio.errorSubida(copia)).as("sin copias no hay nada que subir").isEmpty();
+        Files.writeString(carpeta.resolve("allstore_test_20261201-080000.dump"), "x");
+        assertThat(servicio.errorSubida(copia.plusHours(1))).as("aún está a tiempo").isEmpty();
+        assertThat(servicio.errorSubida(copia.plusHours(4))).hasValueSatisfying(e -> assertThat(e).contains("Nunca"));
+        assertThat(new AlertasRespaldo(servicio).alertas()).singleElement()
+                .satisfies(a -> assertThat(a.nivel().name()).isEqualTo("CRITICA"));
+
+        Files.writeString(marca, "");
+        Files.setLastModifiedTime(marca, FileTime.from(copia.plusHours(1).atZone(JpaAuditingConfig.ZONA_LIMA).toInstant()));
+        assertThat(servicio.errorSubida(copia.plusHours(4))).as("subida").isEmpty();
+        assertThat(servicio.estado().ultimaSubida().toLocalDateTime()).isEqualTo(copia.plusHours(1));
+
+        // Dejó de subir: la copia más nueva no le da plazo a la anterior, que ya lo pasó.
+        Files.writeString(carpeta.resolve("allstore_test_20261201-200000.dump"), "x");
+        Files.writeString(carpeta.resolve("allstore_test_20261202-080000.dump"), "x");
+        assertThat(servicio.errorSubida(LocalDateTime.of(2026, 12, 2, 9, 0)))
+                .hasValueSatisfying(e -> assertThat(e).contains("desde el 01/12/2026 09:00"));
+    }
+
+    @Test
     void entiendeLaDireccionDeLaBase() {
         assertThat(HerramientasPostgres.Conexion.desde("jdbc:postgresql://db.interna:6543/tienda?user=x&sslmode=require"))
                 .isEqualTo(new HerramientasPostgres.Conexion("db.interna", 6543, "tienda", "require"));
@@ -141,7 +167,7 @@ class RespaldoServiceTest {
     }
 
     private RespaldoProperties propiedades(Path segunda) {
-        return new RespaldoProperties(true, carpeta.toString(), segunda == null ? null : segunda.toString(), 12, 30, 12, herramientas);
+        return new RespaldoProperties(true, carpeta.toString(), segunda == null ? null : segunda.toString(), 12, 30, 12, null, herramientas);
     }
 
     /** Como lo indica el README: pg_restore sobre una base nueva. */

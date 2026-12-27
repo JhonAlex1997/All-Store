@@ -620,6 +620,12 @@ Métricas propias, además de las automáticas (solicitudes HTTP con percentiles
 el servidor se apaga, nada dentro de él puede avisar) y, si se quiere ver tendencias, Prometheus +
 Grafana leyendo `/actuator/prometheus`.
 
+## Instalación en un servidor
+
+La guía paso a paso está en [despliegue/GUIA.md](despliegue/GUIA.md): paquete armado en la PC, instalador para Ubuntu 24.04 (Java 21,
+PostgreSQL 17, Nginx con https, cortafuegos), actualización que se revierte sola si falla, restauración y subida de copias a la nube.
+El CI instala el paquete en un Ubuntu limpio y prueba todo el recorrido en cada push.
+
 ## Copias de seguridad
 
 La base se copia sola cada 12 horas con `pg_dump` (la herramienta oficial de PostgreSQL). Si el equipo estuvo apagado,
@@ -631,6 +637,7 @@ la copia se hace al encenderlo. Cada una se lee completa antes de darla por buen
 | `RESPALDO_CARPETA` | Dónde se guardan (`respaldos`, dentro del proyecto) |
 | `RESPALDO_SEGUNDA_CARPETA` | **Recomendada**: USB, disco de red o carpeta de Drive u OneDrive. Sin ella, si falla el disco se pierden la base y sus copias |
 | `RESPALDO_CADA_HORAS`, `RESPALDO_CONSERVAR_DIAS`, `RESPALDO_CONSERVAR_MESES` | Frecuencia y retención |
+| `RESPALDO_MARCA_SUBIDA` | En un servidor, archivo que actualiza `despliegue/subir-copias.sh` al subirlas a la nube; si deja de hacerlo, sale una alerta crítica |
 | `RESPALDO_HERRAMIENTAS` | Carpeta de `pg_dump`, si no se encuentra sola |
 
 En **Monitoreo** se ven, se descargan y se puede pedir una en el momento (`/api/sistema/respaldos`, solo ADMIN; queda en la
@@ -690,8 +697,9 @@ backend para que el comprobante sea idéntico desde cualquier caja o reimpresió
 - Por correo y por WhatsApp: hasta 5 envíos al día por comprobante; el cajero solo envía los suyos
   o los del local donde tiene la caja abierta.
 
-**Configuración.** `CORREO_MODO=SMTP` con el servidor en `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`
-(587), `SPRING_MAIL_USERNAME` y `SPRING_MAIL_PASSWORD`, y `CORREO_REMITENTE` (normalmente la misma
+**Configuración.** `CORREO_MODO=SMTP` con el servidor en `spring.mail.host`, `spring.mail.port`
+(587), `spring.mail.username` y `spring.mail.password` (así, en minúsculas, en el `.env`; como variables
+de entorno del sistema son `SPRING_MAIL_HOST`...), y `CORREO_REMITENTE` (normalmente la misma
 cuenta). `URL_PUBLICA` es la dirección del sistema en internet, con la que se arman los enlaces.
 En el perfil `dev` el correo no sale: se guarda como archivo `.eml` en `target/correos` (se abre
 con Outlook o Thunderbird).

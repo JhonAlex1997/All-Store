@@ -1,0 +1,16 @@
+[Unit]
+Description=AllStore: sube las copias de seguridad fuera del servidor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=allstore
+Group=allstore
+ExecStart=/bin/bash /opt/allstore/bin/subir-copias.sh
+TimeoutStartSec=50min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/allstore

@@ -28,13 +28,15 @@ const A_LA_VISTA = 5;
       @if (estado(); as e) {
         @if (e.error) { <p class="aviso mal" role="alert"><b>La última copia falló.</b> {{ e.error }}</p> }
         @if (e.errorSegundaCarpeta) { <p class="aviso">{{ e.errorSegundaCarpeta }}</p> }
-        @if (!e.segundaCarpeta) {
+        @if (e.errorSubida) { <p class="aviso mal" role="alert"><b>{{ e.errorSubida }}.</b> Si el servidor se pierde, se pierden también las copias.</p> }
+        @if (!e.segundaCarpeta && !e.seSuben) {
           <p class="aviso">Las copias están solo en este equipo: si falla su disco, se pierden con la base. Pide a soporte que configure una
             segunda carpeta (USB, Drive u OneDrive), o descarga una de vez en cuando.</p>
         }
         <p class="as-sutil resumen">
           {{ e.automaticas ? 'Se hacen solas cada ' + e.cadaHoras + ' horas.' : 'Las copias automáticas están apagadas.' }}
           Se guardan en {{ e.carpeta }}@if (e.segundaCarpeta) { y en {{ e.segundaCarpeta }} }.
+          @if (e.ultimaSubida) { Subidas fuera del servidor: {{ e.ultimaSubida | fechaLima: 'fecha-hora' }}. } @else if (e.seSuben) { Todavía no se ha subido ninguna fuera del servidor. }
         </p>
         <ul>
           @for (c of visibles(); track c.nombre) {

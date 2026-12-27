@@ -13,6 +13,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param cadaHoras       cada cuánto se hace una; si el equipo estuvo apagado, se hace al encender
  * @param conservarDias   días durante los que se guardan todas
  * @param conservarMeses  meses anteriores de los que se guarda la última copia de cada uno
+ * @param marcaSubida     archivo cuya fecha indica cuándo se subieron las copias fuera del servidor por última
+ *                        vez (lo actualiza despliegue/subir-copias.sh). Vacío = no se suben con ese programa
  * @param herramientas    carpeta con pg_dump y pg_restore; vacía = se busca sola
  */
 @ConfigurationProperties(prefix = "app.respaldo")
@@ -23,6 +25,7 @@ public record RespaldoProperties(
         @DefaultValue("12") int cadaHoras,
         @DefaultValue("30") int conservarDias,
         @DefaultValue("12") int conservarMeses,
+        String marcaSubida,
         String herramientas
 ) {
     public RespaldoProperties {

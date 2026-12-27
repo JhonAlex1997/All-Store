@@ -10,5 +10,8 @@ export interface RespaldoResponse {
   enCurso?: boolean;
   error?: string;
   errorSegundaCarpeta?: string;
+  errorSubida?: string;
+  seSuben?: boolean;
   segundaCarpeta?: string;
+  ultimaSubida?: string;
 }

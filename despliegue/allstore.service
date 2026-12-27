@@ -1,0 +1,29 @@
+[Unit]
+Description=AllStore: ventas y facturación
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=allstore
+Group=allstore
+# Aquí está el .env que lee la aplicación.
+WorkingDirectory=/etc/allstore
+# Solo se llega a través de Nginx, que pone el https.
+Environment=SERVER_ADDRESS=127.0.0.1
+ExecStart=__JAVA__ -XX:MaxRAMPercentage=40 -XX:+ExitOnOutOfMemoryError -Djava.awt.headless=true -Duser.timezone=America/Lima -jar /opt/allstore/actual/allstore.jar
+# 143 = se detuvo porque se le pidió.
+SuccessExitStatus=143
+Restart=always
+RestartSec=10
+TimeoutStopSec=60
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/allstore /var/log/allstore
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

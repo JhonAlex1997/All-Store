@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
@@ -41,8 +42,11 @@ import java.util.stream.Stream;
 public class RespaldoService {
 
     private static final DateTimeFormatter EN_NOMBRE = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
+    private static final DateTimeFormatter EN_MENSAJE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final String EXTENSION = ".dump";
     private static final String PARCIAL = ".parcial";
+    /** Tiempo que se le da a una copia nueva para salir del servidor (se suben cada hora) antes de avisar. */
+    private static final int HORAS_PARA_SUBIR = 3;
 
     private final RespaldoProperties propiedades;
     private final HerramientasPostgres herramientas;
@@ -50,6 +54,7 @@ public class RespaldoService {
     private final TransactionTemplate transaccion;
     private final Path carpeta;
     private final Path segundaCarpeta;
+    private final Path marcaSubida;
     private final Pattern nombreValido;
 
     /** Una a la vez: la automática y la que pida el administrador no se pisan. */
@@ -66,6 +71,7 @@ public class RespaldoService {
         this.carpeta = Path.of(propiedades.carpeta()).toAbsolutePath().normalize();
         this.segundaCarpeta = StringUtils.hasText(propiedades.segundaCarpeta())
                 ? Path.of(propiedades.segundaCarpeta().trim()).toAbsolutePath().normalize() : null;
+        this.marcaSubida = StringUtils.hasText(propiedades.marcaSubida()) ? Path.of(propiedades.marcaSubida().trim()) : null;
         this.nombreValido = Pattern.compile(Pattern.quote(herramientas.base()) + "_(\\d{8}-\\d{6})" + Pattern.quote(EXTENSION));
     }
 
@@ -113,6 +119,8 @@ public class RespaldoService {
     public RespaldoResponse estado() {
         return new RespaldoResponse(propiedades.habilitado(), propiedades.cadaHoras(), enCurso.isLocked(), carpeta.toString(),
                 segundaCarpeta == null ? null : segundaCarpeta.toString(), error, errorSegundaCarpeta,
+                marcaSubida != null, ultimaSubida().map(RespaldoService::enLima).orElse(null),
+                errorSubida(LocalDateTime.now(JpaAuditingConfig.ZONA_LIMA)).orElse(null),
                 copias(carpeta).stream().map(this::detalle).toList());
     }
 
@@ -122,6 +130,36 @@ public class RespaldoService {
 
     Optional<String> errorSegundaCarpeta() {
         return Optional.ofNullable(errorSegundaCarpeta);
+    }
+
+    /** Por qué la última copia todavía no está fuera del servidor; vacío si ya se subió o aún está a tiempo. */
+    Optional<String> errorSubida(LocalDateTime ahora) {
+        if (marcaSubida == null) {
+            return Optional.empty();
+        }
+        Optional<LocalDateTime> subida = ultimaSubida();
+        // La más antigua sin subir: con una copia nueva cada pocas horas, mirar solo la última daría siempre plazo.
+        return copias(carpeta).stream().map(c -> fecha(c).orElseThrow())
+                .filter(c -> subida.isEmpty() || c.isAfter(subida.get())).min(Comparator.naturalOrder())
+                .filter(c -> c.plusHours(HORAS_PARA_SUBIR).isBefore(ahora))
+                .map(c -> subida.isEmpty() ? "Nunca se han subido copias fuera del servidor"
+                        : "Las copias no se suben fuera del servidor desde el " + EN_MENSAJE.format(subida.get()));
+    }
+
+    private Optional<LocalDateTime> ultimaSubida() {
+        if (marcaSubida == null || !Files.isRegularFile(marcaSubida)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(LocalDateTime.ofInstant(Files.getLastModifiedTime(marcaSubida).toInstant(), JpaAuditingConfig.ZONA_LIMA));
+        } catch (IOException e) {
+            log.warn("No se pudo leer {}: {}", marcaSubida, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private static OffsetDateTime enLima(LocalDateTime fecha) {
+        return fecha.atZone(JpaAuditingConfig.ZONA_LIMA).toOffsetDateTime();
     }
 
     private Copia copiar() {
@@ -226,7 +264,7 @@ public class RespaldoService {
         } catch (IOException e) {
             bytes = 0;
         }
-        return new Copia(nombre, fecha(nombre).orElseThrow().atZone(JpaAuditingConfig.ZONA_LIMA).toOffsetDateTime(), bytes);
+        return new Copia(nombre, enLima(fecha(nombre).orElseThrow()), bytes);
     }
 
     private static void borrar(Path archivo) {
