@@ -12,6 +12,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -61,6 +67,39 @@ class LimiteIntentosLoginTest {
         for (int i = 0; i < 10; i++) {
             assertThat(ingresar("200.1.1.1").getStatus()).isEqualTo(200);
         }
+    }
+
+    @Test
+    void muchosIntentosEnElMismoInstanteNoPasanDelMaximo() throws Exception {
+        CountDownLatch rechazados = new CountDownLatch(17);
+        try (var hilos = Executors.newFixedThreadPool(20)) {
+            List<Future<Integer>> respuestas = new ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                respuestas.add(hilos.submit(() -> {
+                    MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/auth/login");
+                    request.setRemoteAddr("200.4.4.4");
+                    MockHttpServletResponse response = new MockHttpServletResponse();
+                    // Los que pasan siguen revisando la clave mientras llegan los demás.
+                    filtro.doFilter(request, response, (req, res) -> {
+                        llegaronAlLogin.incrementAndGet();
+                        try {
+                            rechazados.await(5, TimeUnit.SECONDS);
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                        ((MockHttpServletResponse) res).setStatus(401);
+                    });
+                    if (response.getStatus() == 429) {
+                        rechazados.countDown();
+                    }
+                    return response.getStatus();
+                }));
+            }
+            for (Future<Integer> r : respuestas) {
+                r.get(10, TimeUnit.SECONDS);
+            }
+        }
+        assertThat(llegaronAlLogin).hasValue(3);
     }
 
     @Test

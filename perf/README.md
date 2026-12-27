@@ -86,4 +86,19 @@ La prueba de uso real (`mixto`) en esta laptop varía mucho de una corrida a otr
 de las respuestas tardó entre 389 y 841 ms con el mismo código), así que para comparar sirve la tabla de
 arriba.
 
+## Repetición del 26/12/2026
+
+Misma laptop, con otros programas abiertos; 5 400 prendas y unas 14 000 boletas.
+
+| Prueba | Resultado |
+|---|---|
+| Ventas, 30 cajeros a la vez | 162/s · 174 ms típico · 0 errores |
+| Uso real, 150 / 300 / 500 usuarios | 22 / 22 / 32 ms típico; 95 % bajo 266 / 528 / 988 ms · 0 errores |
+| 60 cobros a la vez por las últimas 5 unidades | 5 ventas, 55 avisos de stock insuficiente |
+| La misma venta enviada 20 veces a la vez | 1 sola venta |
+
+La caja ahora ordena modelos y no prendas: «jean» (todo el catálogo) pasó de 141 a 32 ms, y con 20 usuarios a la
+vez de 35 a 212 respuestas por segundo. Justo después de cargar miles de ventas seguidas las consultas van
+lentas cerca de un minuto, hasta que PostgreSQL actualiza sus estadísticas: conviene esperar antes de medir.
+
 **Siguiente paso si crece:** en producción ajustar PostgreSQL (`shared_buffers` ~25 % de la RAM; hoy 128 MB).

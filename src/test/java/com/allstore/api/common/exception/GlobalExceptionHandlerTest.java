@@ -78,6 +78,24 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void unaSolicitudMalArmadaNoEsUnErrorDelServidor() throws Exception {
+        mockMvc.perform(get("/test/parametro"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Falta el dato busqueda"));
+        mockMvc.perform(post("/test/parametro"))
+                .andExpect(status().isMethodNotAllowed());
+        mockMvc.perform(post("/test/validar").contentType(MediaType.TEXT_PLAIN).content("x"))
+                .andExpect(status().isUnsupportedMediaType());
+        mockMvc.perform(get("/test/orden").param("sort", "';drop table usuario"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("El orden pedido no es válido"));
+        assertThat(registroErrores.recientes()).isEmpty();
+        // El mismo error sin ?sort= es nuestro: se registra.
+        mockMvc.perform(get("/test/orden")).andExpect(status().isInternalServerError());
+        assertThat(registroErrores.recientes()).hasSize(1);
+    }
+
+    @Test
     void unCodigoRecibidoInvalidoSeReemplazaPorUnoPropio() throws Exception {
         mockMvc.perform(get("/test/negocio").header(RegistroSolicitudes.CABECERA, "<script>"))
                 .andExpect(status().isBadRequest())
@@ -103,6 +121,15 @@ class GlobalExceptionHandlerTest {
 
         @PostMapping("/test/validar")
         void validar(@Valid @RequestBody Solicitud solicitud) {
+        }
+
+        @GetMapping("/test/parametro")
+        void parametro(@org.springframework.web.bind.annotation.RequestParam("busqueda") String busqueda) {
+        }
+
+        @GetMapping("/test/orden")
+        void orden() {
+            throw new IllegalArgumentException("orden mal escrito");
         }
 
         @GetMapping("/test/falla")

@@ -32,6 +32,8 @@ public class CatalogoCajaService {
 
     /** Suficiente para un par de modelos con todas sus tallas y colores sin cargar el catálogo entero. */
     static final int MAXIMO_PRENDAS = 150;
+    /** Modelos que se traen en una búsqueda. */
+    static final int MAXIMO_MODELOS = 40;
     /** Modelos que se muestran antes de escribir nada. */
     static final int MODELOS_SUGERIDOS = 20;
     private static final int DIAS_MAS_VENDIDOS = 30;
@@ -51,18 +53,25 @@ public class CatalogoCajaService {
         String sinTildes = Normalizer.normalize(texto.toUpperCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         // Máximo tres palabras; las que sobran se quedan juntas en la tercera.
         String[] palabras = sinTildes.split("\\s+", 3);
-        List<ProductoVariante> variantes = varianteRepository.buscarParaVenta(
+        String patron = "%" + texto.toUpperCase(Locale.ROOT) + "%";
+        List<Long> modelos = varianteRepository.modelosQueCoinciden(
                 "%" + palabras[0] + "%",
                 palabras.length > 1 ? "%" + palabras[1] + "%" : "%",
                 palabras.length > 2 ? "%" + palabras[2] + "%" : "%",
-                sinTildes + "%", "%" + texto.toUpperCase(Locale.ROOT) + "%", texto, PageRequest.of(0, MAXIMO_PRENDAS));
-        if (variantes.size() < MAXIMO_PRENDAS) {
+                sinTildes + "%", patron, PageRequest.of(0, MAXIMO_MODELOS));
+        // Primero los modelos que coinciden, completos; después las prendas sueltas halladas por su código.
+        List<ProductoVariante> variantes = new ArrayList<>(completos(modelos));
+        varianteRepository.porCodigo(patron, texto, PageRequest.of(0, MAXIMO_PRENDAS)).stream()
+                .filter(v -> !modelos.contains(v.getProducto().getId()))
+                .forEach(variantes::add);
+        if (variantes.size() <= MAXIMO_PRENDAS) {
             return variantes;
         }
         // El tope pudo cortar el último modelo a la mitad: mejor no mostrarlo que mostrarlo sin algunas tallas.
-        Long ultimo = variantes.getLast().getProducto().getId();
-        List<ProductoVariante> completas = variantes.stream().filter(v -> !v.getProducto().getId().equals(ultimo)).toList();
-        return completas.isEmpty() ? variantes : completas;
+        Long cortado = variantes.get(MAXIMO_PRENDAS).getProducto().getId();
+        List<ProductoVariante> caben = variantes.subList(0, MAXIMO_PRENDAS);
+        List<ProductoVariante> enteros = caben.stream().filter(v -> !v.getProducto().getId().equals(cortado)).toList();
+        return enteros.isEmpty() ? caben : enteros;
     }
 
     /** Antes de escribir: lo más vendido del último mes en el local y, si falta, los modelos más nuevos con stock. */
@@ -74,11 +83,16 @@ public class CatalogoCajaService {
             modelos.addAll(varianteRepository.modelosConStock(establecimientoId, tope));
         }
         List<Long> orden = modelos.stream().limit(MODELOS_SUGERIDOS).toList();
-        if (orden.isEmpty()) {
+        return completos(orden);
+    }
+
+    /** Todas las prendas de esos modelos, en el orden de los modelos. */
+    private List<ProductoVariante> completos(List<Long> modelos) {
+        if (modelos.isEmpty()) {
             return List.of();
         }
-        return varianteRepository.deModelos(orden).stream()
-                .sorted(Comparator.comparingInt(v -> orden.indexOf(v.getProducto().getId())))
+        return varianteRepository.deModelos(modelos).stream()
+                .sorted(Comparator.comparingInt(v -> modelos.indexOf(v.getProducto().getId())))
                 .toList();
     }
 

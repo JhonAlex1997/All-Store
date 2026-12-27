@@ -69,13 +69,20 @@ public class LimiteIntentosLogin extends OncePerRequestFilter {
                                 + Math.max(1, (segundos + 59) / 60) + " minuto(s).");
                 return;
             }
+            // Se cuenta antes de probar la clave y se descuenta si no falló: así, muchos intentos enviados en
+            // el mismo instante no pasan todos antes de que suba el contador.
+            deIp.addLast(ahora);
         }
-        chain.doFilter(request, response);
-        int estado = response.getStatus();
-        if (estado == HttpStatus.UNAUTHORIZED.value() || estado == HttpStatus.BAD_REQUEST.value()) {
+        boolean fallo = false;
+        try {
+            chain.doFilter(request, response);
+            int estado = response.getStatus();
+            fallo = estado == HttpStatus.UNAUTHORIZED.value() || estado == HttpStatus.BAD_REQUEST.value();
+        } finally {
             synchronized (deIp) {
-                deIp.addLast(ahora);
-                if (deIp.size() == maximo) {
+                if (!fallo) {
+                    deIp.removeLastOccurrence(ahora);
+                } else if (deIp.size() == maximo) {
                     log.warn("La IP {} llegó a {} intentos fallidos de ingreso en {} minutos", ip, maximo, ventana.toMinutes());
                 }
             }

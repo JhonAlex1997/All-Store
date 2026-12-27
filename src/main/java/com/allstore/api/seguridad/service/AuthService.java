@@ -52,8 +52,8 @@ public class AuthService {
      */
     @Transactional(noRollbackFor = AutenticacionException.class)
     public LoginResponse login(LoginRequest request) {
+        Optional<Usuario> encontrado = usuarioRepository.buscarParaIngresar(request.username().trim());
         OffsetDateTime ahora = OffsetDateTime.now();
-        Optional<Usuario> encontrado = usuarioRepository.findByUsernameIgnoreCase(request.username().trim());
         if (encontrado.isEmpty()) {
             passwordEncoder.matches(request.password(), hashFicticio);
             throw new AutenticacionException(CREDENCIALES_INCORRECTAS);
