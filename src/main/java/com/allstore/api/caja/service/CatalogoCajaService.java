@@ -12,13 +12,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.text.Normalizer;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /** Búsqueda de prendas para la caja: una sola consulta con tallas, colores, stock del local y campañas. */
 @Service
@@ -27,7 +32,9 @@ public class CatalogoCajaService {
 
     /** Suficiente para un par de modelos con todas sus tallas y colores sin cargar el catálogo entero. */
     static final int MAXIMO_PRENDAS = 150;
-    static final int LARGO_MINIMO = 2;
+    /** Modelos que se muestran antes de escribir nada. */
+    static final int MODELOS_SUGERIDOS = 20;
+    private static final int DIAS_MAS_VENDIDOS = 30;
 
     private final ProductoVarianteRepository varianteRepository;
     private final StockRepository stockRepository;
@@ -36,11 +43,46 @@ public class CatalogoCajaService {
     @Transactional(readOnly = true)
     public List<ProductoCajaResponse> buscar(String busqueda, Long establecimientoId) {
         String texto = busqueda == null ? "" : busqueda.trim();
-        if (texto.length() < LARGO_MINIMO) {
+        return armar(texto.isEmpty() ? sugeridas(establecimientoId) : coincidencias(texto), establecimientoId);
+    }
+
+    /** Sin tildes, en cualquier orden: "clasico mom" encuentra "Jean Mom Fit Clásico". */
+    private List<ProductoVariante> coincidencias(String texto) {
+        String sinTildes = Normalizer.normalize(texto.toUpperCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        // Máximo tres palabras; las que sobran se quedan juntas en la tercera.
+        String[] palabras = sinTildes.split("\\s+", 3);
+        List<ProductoVariante> variantes = varianteRepository.buscarParaVenta(
+                "%" + palabras[0] + "%",
+                palabras.length > 1 ? "%" + palabras[1] + "%" : "%",
+                palabras.length > 2 ? "%" + palabras[2] + "%" : "%",
+                sinTildes + "%", "%" + texto.toUpperCase(Locale.ROOT) + "%", texto, PageRequest.of(0, MAXIMO_PRENDAS));
+        if (variantes.size() < MAXIMO_PRENDAS) {
+            return variantes;
+        }
+        // El tope pudo cortar el último modelo a la mitad: mejor no mostrarlo que mostrarlo sin algunas tallas.
+        Long ultimo = variantes.getLast().getProducto().getId();
+        List<ProductoVariante> completas = variantes.stream().filter(v -> !v.getProducto().getId().equals(ultimo)).toList();
+        return completas.isEmpty() ? variantes : completas;
+    }
+
+    /** Antes de escribir: lo más vendido del último mes en el local y, si falta, los modelos más nuevos con stock. */
+    private List<ProductoVariante> sugeridas(Long establecimientoId) {
+        PageRequest tope = PageRequest.of(0, MODELOS_SUGERIDOS);
+        Set<Long> modelos = new LinkedHashSet<>(varianteRepository.modelosMasVendidos(establecimientoId,
+                OffsetDateTime.now(JpaAuditingConfig.ZONA_LIMA).minusDays(DIAS_MAS_VENDIDOS), tope));
+        if (modelos.size() < MODELOS_SUGERIDOS) {
+            modelos.addAll(varianteRepository.modelosConStock(establecimientoId, tope));
+        }
+        List<Long> orden = modelos.stream().limit(MODELOS_SUGERIDOS).toList();
+        if (orden.isEmpty()) {
             return List.of();
         }
-        String patron = "%" + texto.toUpperCase(Locale.ROOT) + "%";
-        List<ProductoVariante> variantes = varianteRepository.buscarParaVenta(patron, texto, PageRequest.of(0, MAXIMO_PRENDAS));
+        return varianteRepository.deModelos(orden).stream()
+                .sorted(Comparator.comparingInt(v -> orden.indexOf(v.getProducto().getId())))
+                .toList();
+    }
+
+    private List<ProductoCajaResponse> armar(List<ProductoVariante> variantes, Long establecimientoId) {
         if (variantes.isEmpty()) {
             return List.of();
         }

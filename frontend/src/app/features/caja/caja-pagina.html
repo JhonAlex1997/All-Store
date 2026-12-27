@@ -34,12 +34,15 @@
           <div class="busqueda">
             <i class="pi pi-search"></i>
             <input #buscador pInputText [(ngModel)]="texto" (ngModelChange)="alEscribir()" (keydown.enter)="alEnter()"
-                   placeholder="Busca por modelo o código, o escanea la etiqueta" autocomplete="off" spellcheck="false"
+                   placeholder="Empieza a escribir el modelo o código, o escanea la etiqueta" autocomplete="off" spellcheck="false"
                    aria-label="Buscar prenda" />
             @if (buscando()) { <i class="pi pi-spin pi-spinner girando"></i> }
             <kbd>F2</kbd>
           </div>
 
+          @if (!buscado() && resultados().length) {
+            <div class="titulo-sugeridos">Más vendidos y novedades <span>· haz clic en la talla y el color para agregar</span></div>
+          }
           <div class="resultados">
             @for (p of resultados(); track p.productoId) {
               <as-producto-caja [producto]="p" (elegir)="agregar(p, $event)" />
@@ -152,7 +155,7 @@
           <!-- El comprobante y el cliente son de esta venta (la apertura de caja no emite nada). -->
           <div class="comprobante">
             <span id="titulo-comprobante" class="solo-lector">Comprobante de esta venta</span>
-            <div class="tipo-y-cliente" [class.con-cliente]="!!store.cliente()">
+            <div class="tipo-y-cliente">
               <p-selectbutton [options]="tipos" [ngModel]="store.tipo()" (ngModelChange)="cambiarTipo($event)" optionLabel="etiqueta"
                               optionValue="valor" [allowEmpty]="false" styleClass="tipos" size="small"
                               ariaLabelledBy="titulo-comprobante" />

@@ -1,10 +1,12 @@
 import { HttpContext } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 
 import { ClienteRequest } from '../../core/api/models/cliente-request';
+import { ClienteResponse } from '../../core/api/models/cliente-response';
 import { ClienteControllerService } from '../../core/api/services/cliente-controller.service';
 import { mensajeDeError } from '../../core/http/error-api';
 import { SIN_AVISO } from '../../core/http/errores.interceptor';
@@ -15,28 +17,35 @@ import { CajaStore } from './caja.store';
 type Tipo = 'DNI' | 'RUC';
 
 /**
- * Cliente de la venta: "Clientes varios" o un DNI/RUC. Busca primero entre los clientes registrados y en
+ * Cliente de la venta: "Clientes varios" o un DNI/RUC. Al escribir sugiere a los ya registrados (por nombre o
+ * número); con el número completo busca primero entre ellos y en
  * RENIEC/SUNAT (si la consulta está configurada); si no hay datos, permite escribir el nombre a mano.
  */
 @Component({
   selector: 'as-cliente-caja',
-  imports: [FormsModule, ButtonModule, InputTextModule],
+  imports: [FormsModule, AutoCompleteModule, ButtonModule, InputTextModule],
   template: `
     @if (store.cliente(); as c) {
       <div class="elegido">
         <i class="pi" [class.pi-building]="c.tipoDocumento === 'RUC'" [class.pi-user]="c.tipoDocumento !== 'RUC'"></i>
         <div class="datos">
           <b>{{ c.nombre }}</b>
-          <span>{{ c.tipoDocumento }} {{ c.numeroDocumento }}</span>
+          <span>{{ c.tipoDocumento }} {{ c.numeroDocumento }}@if (c.direccion) { · {{ c.direccion }} }</span>
         </div>
         <p-button icon="pi pi-times" [text]="true" severity="secondary" size="small" (onClick)="quitar()"
                   ariaLabel="Quitar cliente" />
       </div>
     } @else {
       <div class="buscar">
-        <input pInputText [(ngModel)]="numero" [placeholder]="placeholder()" maxlength="11" inputmode="numeric"
-               (keydown.enter)="buscar()" (ngModelChange)="manual.set(false); error.set(null)" fluid aria-label="DNI o RUC del cliente"
-               [title]="store.tipo() === 'FACTURA' ? '' : 'Opcional: vacío = Clientes varios'" />
+        <p-autocomplete [ngModel]="numero" (ngModelChange)="alEscribir($event)" [suggestions]="sugerencias()"
+                        (completeMethod)="sugerir($event.query)" (onSelect)="elegir($event.value)" (keydown.enter)="buscar()"
+                        optionLabel="nombre" [minLength]="3" [delay]="250" [placeholder]="placeholder()"
+                        [emptyMessage]="'No está entre tus clientes. Con su DNI o RUC, presiona Enter para buscarlo.'"
+                        ariaLabel="Cliente: nombre, DNI o RUC" fluid>
+          <ng-template #item let-c>
+            <div class="sugerencia"><b>{{ c.nombre }}</b><small>{{ c.tipoDocumento }} {{ c.numeroDocumento }}</small></div>
+          </ng-template>
+        </p-autocomplete>
         <p-button icon="pi pi-search" [loading]="buscando()" (onClick)="buscar()" ariaLabel="Buscar cliente" />
       </div>
       @if (error(); as e) { <small class="nota">{{ e }}</small> }
@@ -54,6 +63,9 @@ type Tipo = 'DNI' | 'RUC';
   `,
   styles: `
     .buscar { display: flex; gap: .4rem; }
+    p-autocomplete { flex: 1; min-width: 0; }
+    .sugerencia { display: flex; flex-direction: column; line-height: 1.25; }
+    .sugerencia small { color: var(--as-texto-suave); }
     .nota { display: block; margin-top: .3rem; font-size: 12px; color: var(--as-texto-suave); }
     .manual { display: flex; flex-direction: column; gap: .4rem; margin-top: .5rem; }
     .elegido { display: flex; align-items: center; gap: .6rem; padding: .5rem .6rem; border-radius: 10px;
@@ -61,7 +73,7 @@ type Tipo = 'DNI' | 'RUC';
     .elegido i { color: var(--as-rosa-fuerte); }
     .datos { flex: 1; display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
     .datos b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .datos span { font-size: 12px; color: var(--as-texto-suave); }
+    .datos span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--as-texto-suave); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -75,15 +87,43 @@ export class ClienteCaja {
   protected readonly buscando = signal(false);
   protected readonly manual = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly sugerencias = signal<ClienteResponse[]>([]);
+  private consulta = 0;
   private readonly numeroActual = signal('');
   /** Evita registrar dos veces al mismo cliente por doble clic o Enter + clic. */
   private registrando = false;
   private readonly clave = nuevaClave();
 
-  protected readonly placeholder = computed(() => (this.store.tipo() === 'FACTURA' ? 'RUC del cliente' : 'DNI o RUC'));
+  protected readonly placeholder = computed(() => (this.store.tipo() === 'FACTURA' ? 'Cliente con RUC: razón social o número' : 'Cliente: nombre, DNI o RUC (vacío = Clientes varios)'));
   protected readonly tipoDetectado = computed<Tipo>(() => (this.numeroActual().length === 11 ? 'RUC' : 'DNI'));
 
+  protected alEscribir(valor: string | ClienteResponse | null): void {
+    if (valor && typeof valor !== 'string') return;
+    this.numero = valor ?? '';
+    this.manual.set(false);
+    this.error.set(null);
+  }
+
+  /** Clientes registrados que coinciden; en una factura, solo los que tienen RUC. */
+  protected async sugerir(texto: string): Promise<void> {
+    const numero = ++this.consulta;
+    try {
+      const pagina = await this.api.clienteListar({ busqueda: texto.trim(), activo: true, size: 6,
+        tipoDocumento: this.store.tipo() === 'FACTURA' ? 'RUC' : undefined }, sinAviso());
+      if (numero === this.consulta) this.sugerencias.set((pagina.content ?? []).filter((c) => !c.generico));
+    } catch {
+      if (numero === this.consulta) this.sugerencias.set([]);
+    }
+  }
+
+  protected elegir(cliente: ClienteResponse): void {
+    this.store.cliente.set(cliente);
+    this.limpiar();
+  }
+
   protected async buscar(): Promise<void> {
+    // Enter sobre una sugerencia ya eligió al cliente.
+    if (this.store.cliente() || this.buscando()) return;
     const numero = this.numero.trim();
     this.numeroActual.set(numero);
     this.error.set(null);
@@ -147,6 +187,7 @@ export class ClienteCaja {
 
   private limpiar(): void {
     this.numero = '';
+    this.sugerencias.set([]);
     this.nombre = '';
     this.direccion = '';
     this.manual.set(false);

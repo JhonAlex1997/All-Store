@@ -1,5 +1,5 @@
 import { HttpContext } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -83,6 +83,8 @@ export class CajaPagina implements OnInit {
   protected readonly buscado = signal('');
   private espera: ReturnType<typeof setTimeout> | undefined;
   private consulta = 0;
+  /** Lo que se muestra antes de escribir: lo más vendido del local. */
+  private sugeridos: ProductoCajaResponse[] = [];
 
   protected readonly cobrando = signal(false);
   protected readonly ultimaVenta = signal<VentaResponse | null>(null);
@@ -101,6 +103,13 @@ export class CajaPagina implements OnInit {
   /** Separación recién hecha: se muestra con su recibo para imprimir. */
   protected readonly separacionHecha = signal<SeparacionResponse | null>(null);
   protected readonly imprimiendo = signal<'A4' | 'TICKET' | null>(null);
+
+  constructor() {
+    // Al entrar con la caja abierta o al abrirla aquí mismo.
+    effect(() => {
+      if (this.store.estado() === 'abierta' && this.store.establecimientoId()) untracked(() => void this.cargarSugeridos());
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     await this.store.iniciar();
@@ -178,8 +187,7 @@ export class CajaPagina implements OnInit {
   protected alSeparar(s: SeparacionResponse): void {
     this.store.nuevaVenta();
     this.texto = '';
-    this.resultados.set([]);
-    this.buscado.set('');
+    void this.cargarSugeridos();
     this.separacionHecha.set(s);
     void this.store.refrescarSesion();
   }
@@ -230,9 +238,7 @@ export class CajaPagina implements OnInit {
         : await this.proformasApi.proformaCrear({ 'Idempotency-Key': this.claveProforma, body }, contexto);
       this.claveProforma = nuevaClave();
       this.store.nuevaVenta();
-      this.texto = '';
-      this.resultados.set([]);
-      this.buscado.set('');
+      this.mostrarSugeridos();
       this.proformaGuardada.set(p);
       this.mostrarProforma = true;
     } catch (e) {
@@ -252,7 +258,7 @@ export class CajaPagina implements OnInit {
   /** Búsqueda mientras se escribe, con una pausa para no consultar en cada tecla. */
   protected alEscribir(): void {
     clearTimeout(this.espera);
-    this.espera = setTimeout(() => void this.buscar(this.texto), 300);
+    this.espera = setTimeout(() => void this.buscar(this.texto), 200);
   }
 
   /** Enter en el buscador: si es un código (lo que manda la pistola), agrega la prenda directo. */
@@ -261,9 +267,7 @@ export class CajaPagina implements OnInit {
     const codigo = this.texto.trim();
     if (!codigo) return;
     if (await this.agregarPorCodigo(codigo)) {
-      this.texto = '';
-      this.resultados.set([]);
-      this.buscado.set('');
+      this.mostrarSugeridos();
       return;
     }
     await this.buscar(codigo);
@@ -305,8 +309,8 @@ export class CajaPagina implements OnInit {
     this.mostrarResultado.set(true);
     this.store.nuevaVenta();
     this.texto = '';
-    this.resultados.set([]);
-    this.buscado.set('');
+    // La venta movió el stock: se vuelve a pedir.
+    void this.cargarSugeridos();
     await this.store.refrescarSesion();
   }
 
@@ -328,9 +332,7 @@ export class CajaPagina implements OnInit {
       e.preventDefault();
       this.cobrar();
     } else if (e.key === 'Escape' && document.activeElement === this.buscador()?.nativeElement) {
-      this.texto = '';
-      this.resultados.set([]);
-      this.buscado.set('');
+      this.mostrarSugeridos();
     }
   }
 
@@ -339,12 +341,28 @@ export class CajaPagina implements OnInit {
       || this.separando() || !!this.separacionHecha();
   }
 
+  /** Buscador vacío: lo más vendido del local, sin volver a pedirlo. */
+  private mostrarSugeridos(): void {
+    this.texto = '';
+    clearTimeout(this.espera);
+    void this.buscar('');
+  }
+
+  private async cargarSugeridos(): Promise<void> {
+    const local = this.store.establecimientoId();
+    if (!local) return;
+    this.sugeridos = await this.cajaApi.cajaCatalogo({ busqueda: '', establecimientoId: local });
+    if (!this.texto.trim()) this.mostrarSugeridos();
+  }
+
   private async buscar(texto: string): Promise<void> {
     const busqueda = texto.trim();
     const local = this.store.establecimientoId();
-    if (busqueda.length < 2 || !local) {
-      this.resultados.set([]);
+    if (!busqueda || !local) {
+      this.resultados.set(this.sugeridos);
       this.buscado.set('');
+      this.buscando.set(false);
+      this.consulta++;
       return;
     }
     const numero = ++this.consulta;

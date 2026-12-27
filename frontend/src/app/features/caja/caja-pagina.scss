@@ -62,11 +62,13 @@ kbd {
   flex: 1;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: .75rem;
   align-content: start;
   padding-bottom: 1rem;
 }
+
+.titulo-sugeridos { font-size: 13px; font-weight: 600; span { font-weight: 400; color: var(--as-texto-suave); } }
 
 .vacio {
   grid-column: 1 / -1;
@@ -112,17 +114,7 @@ kbd {
   border-top: 1px solid var(--as-borde);
 }
 
-/* Uno al lado del otro si caben; si no, uno debajo del otro. */
-.tipo-y-cliente {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem;
-
-  p-selectbutton { flex: 1 0 300px; }
-  as-cliente-caja { flex: 1 1 160px; min-width: 0; }
-  /* Con cliente elegido, su nombre completo (una razón social es larga) va en su propia fila. */
-  &.con-cliente as-cliente-caja { flex-basis: 100%; }
-}
+.tipo-y-cliente { display: flex; flex-direction: column; gap: .5rem; }
 
 .solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
