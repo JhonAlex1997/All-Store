@@ -11,6 +11,7 @@ import java.util.List;
  *
  * @param documentoRelacionado ej. "Factura F001-00000004" (solo ventas)
  * @param transporte           líneas con el transportista o el conductor y el vehículo
+ * @param anchoTicketMm        ancho del papel del ticket: 80 o 58
  * @param enlaceQr             enlace de consulta de la constancia de SUNAT; null si aún no la aceptó
  */
 public record DatosGuia(
@@ -33,7 +34,8 @@ public record DatosGuia(
         String observacion,
         String enlaceQr,
         String leyenda,
-        String emitidoPor
+        String emitidoPor,
+        int anchoTicketMm
 ) {
     public record Linea(int item, String codigo, String descripcion, String unidad, int cantidad) {
     }

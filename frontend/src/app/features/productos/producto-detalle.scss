@@ -31,7 +31,9 @@ h2 { font-size: .95rem; margin: 0; }
   border: 1px solid var(--as-borde);
   border-radius: 99px;
   background: #fff;
-  font: 600 13px inherit;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 13px;
   cursor: pointer;
 
   &.activo { background: var(--as-tinta); color: #fff; border-color: var(--as-tinta); }

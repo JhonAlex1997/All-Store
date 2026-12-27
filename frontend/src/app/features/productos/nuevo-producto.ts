@@ -17,11 +17,12 @@ import { ColorControllerService } from '../../core/api/services/color-controller
 import { ProductoControllerService } from '../../core/api/services/producto-controller.service';
 import { TallaControllerService } from '../../core/api/services/talla-controller.service';
 import { nuevaClave } from '../../core/http/idempotencia.interceptor';
+import { NuevoColor } from './nuevo-color';
 
 /** Alta de un modelo: datos, precios y las tallas y colores con que se fabrica (se crean todas las combinaciones). */
 @Component({
   selector: 'as-nuevo-producto',
-  imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule],
+  imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, NuevoColor, SelectModule],
   template: `
     <p-dialog [visible]="visible()" (visibleChange)="visible.set($event)" (onShow)="alAbrir()" [modal]="true"
               [draggable]="false" header="Nuevo modelo" [style]="{ width: 'min(720px, 96vw)' }">
@@ -29,7 +30,7 @@ import { nuevaClave } from '../../core/http/idempotencia.interceptor';
         <div class="as-campo">
           <label for="p-codigo">Código del modelo</label>
           <input pInputText id="p-codigo" formControlName="codigo" maxlength="30" placeholder="Ej. MOM-01" class="mayus" />
-          @if (invalido('codigo')) { <small class="as-error">Letras, números y guiones (máx. 30).</small> }
+          @if (invalido('codigo')) { <small class="as-error">{{ form.controls.codigo.value ? 'Solo letras, números y guiones, sin espacios.' : 'El código es obligatorio.' }}</small> }
           @else { <small class="as-ayuda">Base del SKU de cada prenda.</small> }
         </div>
         <div class="as-campo" style="grid-column: span 2">
@@ -70,6 +71,7 @@ import { nuevaClave } from '../../core/http/idempotencia.interceptor';
               <button type="button" class="chip" [class.activo]="coloresElegidos().has(c.id!)" (click)="alternar('color', c.id!)">{{ c.nombre }}</button>
             }
           </div>
+          <as-nuevo-color [colores]="colores()" (creado)="colorCreado($event)" />
           <small class="as-ayuda">Se crearán {{ combinaciones() }} prenda{{ combinaciones() === 1 ? '' : 's' }}
             (talla × color), cada una con su SKU y código de barras. Luego puedes agregar más.</small>
         </div>
@@ -84,9 +86,9 @@ import { nuevaClave } from '../../core/http/idempotencia.interceptor';
     .mayus { text-transform: uppercase; }
     .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
     .chip { min-width: 44px; padding: .4rem .7rem; border: 1px solid var(--as-borde); border-radius: 99px; background: #fff;
-            font: 600 13px inherit; cursor: pointer; }
+            font-family: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
     .chip.activo { background: var(--as-tinta); color: #fff; border-color: var(--as-tinta); }
-    .todas { border: 0; background: none; color: var(--as-rosa-fuerte); font: 600 12.5px inherit; cursor: pointer; }
+    .todas { border: 0; background: none; color: var(--as-rosa-fuerte); font-family: inherit; font-weight: 600; font-size: 12.5px; cursor: pointer; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -150,6 +152,12 @@ export class NuevoProducto {
       if (!nuevo.delete(id)) nuevo.add(id);
       return nuevo;
     });
+  }
+
+  /** El color recién creado queda en la lista y ya elegido. */
+  protected colorCreado(color: ColorResponse): void {
+    this.colores.update((l) => [...l, color]);
+    this.alternar('color', color.id!);
   }
 
   protected todas(tipo: 'talla'): void {

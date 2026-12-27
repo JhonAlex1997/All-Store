@@ -52,6 +52,11 @@ public enum TipoDocumentoIdentidad {
                 default -> "El número de " + descripcion.toLowerCase() + " no tiene un formato válido";
             });
         }
+        // Números de relleno para no identificar al comprador: SUNAT no los reconoce como DNI.
+        if (this == DNI && (numero.equals("00000000") || numero.equals("99999999"))) {
+            return Optional.of("El DNI " + numero + " no es de una persona. Para una venta sin identificar deja el cliente vacío; "
+                    + "si va con guía, registra el DNI o RUC de quien recibe");
+        }
         if (this == RUC && !esRucValido(numero)) {
             return Optional.of("El RUC " + numero + " no es válido");
         }

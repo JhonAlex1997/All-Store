@@ -78,8 +78,7 @@ public class ConsultaDocumentoService {
                     "REGISTRADO", c.getId(), null);
         }
         if (!properties.habilitada()) {
-            throw new BusinessException("La consulta de RUC y DNI no está configurada (app.consulta-documentos): "
-                    + "registra los datos del cliente a mano");
+            throw new BusinessException("La consulta a SUNAT y RENIEC no está activada: escribe los datos a mano");
         }
         DatosDocumento datos = consultarProveedor(tipo, limpio)
                 .orElseThrow(() -> new ResourceNotFoundException(tipo.getDescripcion() + " " + limpio + " no existe en "

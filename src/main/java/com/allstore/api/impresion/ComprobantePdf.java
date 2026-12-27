@@ -67,7 +67,7 @@ public class ComprobantePdf {
      * Medidas del ticket según el ancho del papel. Todo en negro puro: la impresora térmica convierte
      * los grises en un punteado tenue que en 58 mm casi no se lee.
      */
-    private record Ticket(float ancho, float margen, Font normal, Font negrita, Font chica, Font titulo, Font tienda,
+    record Ticket(float ancho, float margen, Font normal, Font negrita, Font chica, Font titulo, Font tienda,
                           Font total, Font hash, float qr, float logoAncho) {
 
         static Ticket de(int anchoMm) {
@@ -78,16 +78,19 @@ public class ComprobantePdf {
                     fuente(10.5f * escala, Font.BOLD), fuente(12f * escala, Font.BOLD), fuente(13f * escala, Font.BOLD),
                     fuente(angosto ? 5.6f : 6.6f, Font.NORMAL), angosto ? 80 : 100, angosto ? 100 : 130);
         }
+
+        /** Columna del ancho del papel donde se apila todo el ticket. */
+        PdfPTable tabla() {
+            PdfPTable t = new PdfPTable(1);
+            t.setTotalWidth(ancho - 2 * margen);
+            t.setLockedWidth(true);
+            return t;
+        }
     }
 
-    private byte[] ticket(DatosImpresion d) throws DocumentException, IOException {
-        Ticket m = Ticket.de(d.anchoTicketMm());
-        PdfPTable t = new PdfPTable(1);
-        t.setTotalWidth(m.ancho() - 2 * m.margen());
-        t.setLockedWidth(true);
-
-        // Tienda
-        DatosImpresion.Emisor e = d.emisor();
+    /** Logo, datos de la empresa y del local ({@code local} puede ser null), y el nombre y número del documento. */
+    static void encabezado(PdfPTable t, Ticket m, DatosImpresion.Emisor e, String local, String titulo, String numero)
+            throws IOException {
         Image logoTicket = logo(e, m.logoAncho(), 60, Element.ALIGN_CENTER);
         if (logoTicket != null) {
             PdfPCell celdaLogo = new PdfPCell(logoTicket, false);
@@ -102,16 +105,25 @@ public class ComprobantePdf {
         }
         centrado(t, "RUC " + e.ruc(), m.negrita());
         centrado(t, e.direccionFiscal(), m.chica());
-        if (d.direccionEstablecimiento() != null && !d.direccionEstablecimiento().equals(e.direccionFiscal())) {
-            centrado(t, d.establecimiento() + ": " + d.direccionEstablecimiento(), m.chica());
+        if (local != null) {
+            centrado(t, local, m.chica());
         }
         contacto(e).ifPresent(c -> centrado(t, c, m.chica()));
         separador(t, true);
 
         // Documento
-        centrado(t, d.titulo(), m.titulo());
-        centrado(t, d.numero(), m.titulo());
+        centrado(t, titulo, m.titulo());
+        centrado(t, numero, m.titulo());
         separador(t, true);
+    }
+
+    private byte[] ticket(DatosImpresion d) throws DocumentException, IOException {
+        Ticket m = Ticket.de(d.anchoTicketMm());
+        PdfPTable t = m.tabla();
+        DatosImpresion.Emisor e = d.emisor();
+        String local = d.direccionEstablecimiento() != null && !d.direccionEstablecimiento().equals(e.direccionFiscal())
+                ? d.establecimiento() + ": " + d.direccionEstablecimiento() : null;
+        encabezado(t, m, e, local, d.titulo(), d.numero());
 
         dosColumnas(t, "Fecha:", FECHA_HORA.format(d.fechaEmision()), m.normal(), m.normal());
         dosColumnas(t, d.esProforma() ? "Atendido por:" : "Cajero:", d.cajero(), m.normal(), m.normal());
@@ -191,11 +203,7 @@ public class ComprobantePdf {
 
         // Validez: QR y hash de SUNAT, leyenda
         if (d.codigoQr() != null) {
-            PdfPCell qr = new PdfPCell(qr(d.codigoQr(), m.qr()));
-            qr.setBorder(Rectangle.NO_BORDER);
-            qr.setHorizontalAlignment(Element.ALIGN_CENTER);
-            qr.setPaddingTop(6);
-            t.addCell(qr);
+            t.addCell(qrCentrado(d.codigoQr(), m));
         }
         if (d.hash() != null) {
             // El hash (44 caracteres) en su propia línea y con letra menor: así no se parte en dos.
@@ -215,9 +223,22 @@ public class ComprobantePdf {
             centrado(t, d.mensajePie(), m.normal());
         }
 
+        return escribirTicket(t, m, d.marcaDeAgua());
+    }
+
+    static PdfPCell qrCentrado(String texto, Ticket m) throws IOException {
+        PdfPCell qr = new PdfPCell(qr(texto, m.qr()));
+        qr.setBorder(Rectangle.NO_BORDER);
+        qr.setHorizontalAlignment(Element.ALIGN_CENTER);
+        qr.setPaddingTop(6);
+        return qr;
+    }
+
+    /** Una sola página con el alto exacto del contenido. */
+    static byte[] escribirTicket(PdfPTable t, Ticket m, String marcaDeAgua) throws DocumentException, IOException {
         float alto = t.getTotalHeight() + 2 * m.margen() + 4;
         Document doc = new Document(new Rectangle(m.ancho(), alto), m.margen(), m.margen(), m.margen(), m.margen());
-        return escribir(doc, d.marcaDeAgua(), 16, () -> doc.add(t));
+        return escribir(doc, marcaDeAgua, 16, () -> doc.add(t));
     }
 
     // =====================================================================
@@ -483,17 +504,17 @@ public class ComprobantePdf {
         return texto.isEmpty() ? Optional.empty() : Optional.of(texto);
     }
 
-    private static void centrado(PdfPTable t, String texto, Font fuente) {
+    static void centrado(PdfPTable t, String texto, Font fuente) {
         PdfPCell c = celda(texto, fuente, Rectangle.NO_BORDER);
         c.setHorizontalAlignment(Element.ALIGN_CENTER);
         t.addCell(c);
     }
 
-    private static void texto(PdfPTable t, String texto, Font fuente) {
+    static void texto(PdfPTable t, String texto, Font fuente) {
         t.addCell(celda(texto, fuente, Rectangle.NO_BORDER));
     }
 
-    private static void dosColumnas(PdfPTable t, String izquierda, String derecha, Font fIzq, Font fDer) {
+    static void dosColumnas(PdfPTable t, String izquierda, String derecha, Font fIzq, Font fDer) {
         PdfPTable fila = new PdfPTable(new float[]{55, 45});
         fila.setWidthPercentage(100);
         fila.addCell(celda(izquierda, fIzq, Rectangle.NO_BORDER));
@@ -505,7 +526,7 @@ public class ComprobantePdf {
     }
 
     /** Línea negra de lado a lado; {@code fuerte} separa las secciones principales. */
-    private static void separador(PdfPTable t, boolean fuerte) {
+    static void separador(PdfPTable t, boolean fuerte) {
         PdfPCell linea = new PdfPCell(new Phrase(" ", fuente(3, Font.NORMAL)));
         linea.setBorder(Rectangle.BOTTOM);
         linea.setBorderColor(Color.BLACK);

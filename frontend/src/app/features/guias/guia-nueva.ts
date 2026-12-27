@@ -36,6 +36,11 @@ function hoyLima(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());
 }
 
+function problemaRuc(ruc: string): string {
+  if (!/^\d*$/.test(ruc)) return 'El RUC solo lleva números.';
+  return ruc.length < 11 ? `El RUC tiene 11 dígitos y llevas ${ruc.length}.` : 'Ese RUC no existe: revisa los dígitos.';
+}
+
 function sinAviso(): HttpContext {
   return new HttpContext().set(SIN_AVISO, true);
 }
@@ -103,7 +108,13 @@ export class GuiaNueva {
   protected readonly agencias = signal<Agencia[]>(leerAgencias());
   protected readonly consultandoRuc = signal(false);
   protected readonly avisoRuc = signal<string | null>(null);
+  protected readonly notaRuc = signal<string | null>(null);
+  /** Sin datos propios ni consulta activada: se ofrece la página gratuita de SUNAT. */
+  protected readonly verEnSunat = signal(false);
+  protected readonly paginaRucSunat = 'https://e-consultaruc.sunat.gob.pe/cl-ti-itmrconsruc/FrameCriterioBusquedaWeb.jsp';
   private rucConsultado = '';
+  /** Razón social puesta por la búsqueda: si cambia el RUC se borra, para no emitir con el nombre de otra empresa. */
+  private nombreTraido = '';
   protected observacion = '';
   /** Una clave por guía: un doble clic o un reintento no emite dos guías ni mueve el stock dos veces. */
   private clave = nuevaClave();
@@ -154,35 +165,71 @@ export class GuiaNueva {
 
   protected elegirAgencia(a: Agencia): void {
     this.transportista = { ...a };
-    this.avisoRuc.set(null);
+    this.rucConsultado = a.ruc;
+    this.nombreTraido = a.razonSocial;
+    this.limpiarAvisosRuc();
   }
 
-  /** Con un RUC válido trae la razón social del padrón de SUNAT (la misma consulta que en Clientes). */
+  private limpiarAvisosRuc(): void {
+    this.avisoRuc.set(null);
+    this.notaRuc.set(null);
+    this.verEnSunat.set(false);
+  }
+
+  protected cambiarRuc(valor: string): void {
+    this.transportista.ruc = valor;
+    const ruc = valor.trim();
+    if (ruc && ruc === this.rucConsultado) return;
+    this.rucConsultado = '';
+    this.limpiarAvisosRuc();
+    if (this.nombreTraido && this.transportista.razonSocial === this.nombreTraido) {
+      this.transportista.razonSocial = '';
+      this.transportista.registroMtc = '';
+    }
+    this.nombreTraido = '';
+    if (ruc.length === 11) void this.consultarRuc();
+  }
+
+  /**
+   * Busca la empresa por su RUC: en las guías anteriores y, si está activado, en el padrón de SUNAT. Corre al completar
+   * los 11 dígitos y con el botón o Enter; al salir del campo solo avisa si faltan dígitos.
+   */
   protected async consultarRuc(): Promise<void> {
     const ruc = this.transportista.ruc.trim();
-    // Se llama al completar los 11 dígitos y al salir del campo: una sola consulta por RUC.
-    if (ruc === this.rucConsultado) return;
-    this.avisoRuc.set(null);
-    if (!esRucValido(ruc) || this.consultandoRuc()) {
-      if (ruc.length === 11 && !esRucValido(ruc)) this.avisoRuc.set('El RUC no es válido.');
-      return;
-    }
-    const guardada = this.agencias().find((a) => a.ruc === ruc);
-    if (guardada) {
-      this.elegirAgencia(guardada);
+    if (this.consultandoRuc() || (ruc && ruc === this.rucConsultado)) return;
+    this.limpiarAvisosRuc();
+    if (!esRucValido(ruc)) {
+      this.avisoRuc.set(problemaRuc(ruc));
       return;
     }
     this.consultandoRuc.set(true);
-    this.rucConsultado = ruc;
     try {
-      const r = await this.clientesApi.clienteConsultar({ tipo: 'RUC', numero: ruc }, sinAviso());
-      if (r.nombre && this.transportista.ruc.trim() === ruc) this.transportista.razonSocial = r.nombre;
-      if (r.estado && r.estado !== 'ACTIVO') this.avisoRuc.set(`Ojo: SUNAT lo muestra como ${r.estado}.`);
-    } catch {
-      this.avisoRuc.set('No se pudo consultar el RUC; escribe la razón social.');
+      const r = await this.api.guiaRemisionTransportista({ ruc }, sinAviso());
+      if (this.transportista.ruc.trim() !== ruc) return;
+      this.rucConsultado = ruc;
+      if (r.razonSocial) this.transportista.razonSocial = this.nombreTraido = r.razonSocial;
+      if (r.registroMtc) this.transportista.registroMtc = r.registroMtc;
+      if ((r.estado && r.estado !== 'ACTIVO') || (r.condicion && r.condicion !== 'HABIDO')) {
+        this.avisoRuc.set(`Ojo: en SUNAT figura ${[r.estado, r.condicion].filter(Boolean).join(' y ')}.`);
+      } else {
+        this.notaRuc.set(r.fuente === 'SUNAT' ? 'Encontrado en SUNAT.'
+          : r.fuente === 'GUIA_ANTERIOR' ? 'Datos de tu última guía con esta empresa.' : 'Está entre tus clientes.');
+      }
+    } catch (e) {
+      if (this.transportista.ruc.trim() !== ruc) return;
+      this.avisoRuc.set(mensajeDeError(e));
+      this.verEnSunat.set(true);
     } finally {
       this.consultandoRuc.set(false);
+      // Se cambió el RUC mientras se buscaba el anterior.
+      const actual = this.transportista.ruc.trim();
+      if (actual !== ruc && actual.length === 11) void this.consultarRuc();
     }
+  }
+
+  protected salirDelRuc(): void {
+    const ruc = this.transportista.ruc.trim();
+    if (ruc && !esRucValido(ruc)) this.avisoRuc.set(problemaRuc(ruc));
   }
 
   protected async buscarVenta(): Promise<void> {

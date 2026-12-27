@@ -70,6 +70,8 @@ h1 { font-family: var(--as-serif); font-weight: 600; letter-spacing: .01em; }
   min-width: 0;
 
   > label { font-weight: 600; font-size: 13px; }
+  /* El campo de montos trae un ancho propio: sin esto se sale de su columna. */
+  > p-inputnumber, > p-inputnumber > input { width: 100%; min-width: 0; }
   &.completo { grid-column: 1 / -1; }
 }
 

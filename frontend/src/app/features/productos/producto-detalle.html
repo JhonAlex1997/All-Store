@@ -136,6 +136,7 @@
                   (click)="coloresNuevos = alternar(coloresNuevos, c.id!)">{{ c.nombre }}</button>
         }
       </div>
+      <as-nuevo-color [colores]="colores()" (creado)="colorCreado($event)" />
     </div>
     <ng-template #footer>
       <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="agregando.set(false)" />

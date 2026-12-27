@@ -29,12 +29,13 @@ import { mensajeDeError } from '../../core/http/error-api';
 import { SolesPipe } from '../../shared/formato/soles.pipe';
 import { abrirPdf } from '../../shared/impresion/imprimir-pdf';
 import { ifMatch } from '../../core/http/version';
+import { NuevoColor } from './nuevo-color';
 
 /** Ficha del modelo: datos y precios, sus prendas (talla × color) con stock por local, y etiquetas. */
 @Component({
   selector: 'as-producto-detalle',
   imports: [FormsModule, ReactiveFormsModule, RouterLink, ButtonModule, DialogModule, InputNumberModule, InputTextModule,
-    SelectModule, SelectButtonModule, TableModule, TagModule, ToggleSwitchModule, SolesPipe],
+    NuevoColor, SelectModule, SelectButtonModule, TableModule, TagModule, ToggleSwitchModule, SolesPipe],
   templateUrl: './producto-detalle.html',
   styleUrl: './producto-detalle.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -176,6 +177,12 @@ export class ProductoDetalle implements OnInit {
     this.tallasNuevas = tallas.filter((t) => actuales.some((v) => v.tallaId === t.id)).map((t) => t.id!);
     this.coloresNuevos = colores.filter((c) => actuales.some((v) => v.colorId === c.id)).map((c) => c.id!);
     this.agregando.set(true);
+  }
+
+  /** El color recién creado queda en la lista y ya elegido. */
+  protected colorCreado(color: ColorResponse): void {
+    this.colores.update((l) => [...l, color]);
+    this.coloresNuevos = [...this.coloresNuevos, color.id!];
   }
 
   /** Agrega o quita un id de la selección. */

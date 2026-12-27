@@ -14,6 +14,8 @@ import com.allstore.api.guia.dto.GuiaRemisionResponse;
 import com.allstore.api.guia.entity.ModalidadTransporte;
 import com.allstore.api.guia.entity.MotivoTraslado;
 import com.allstore.api.guia.service.GuiaRemisionService;
+import com.allstore.api.guia.service.TransportistaService;
+import com.allstore.api.impresion.FormatoImpresion;
 import com.allstore.api.impresion.ImpresionService;
 import com.allstore.api.inventario.dto.ItemCantidadRequest;
 import com.allstore.api.venta.dto.VentaResponse;
@@ -34,6 +36,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GuiaRemisionIntegrationTest extends TiendaDePrueba {
 
     @Autowired private GuiaRemisionService guiaService;
+    @Autowired private TransportistaService transportistaService;
     @Autowired private EmpresaService empresaService;
     @Autowired private EnvioSunatService envioSunatService;
     @Autowired private EnvioSunatRepository envioRepository;
@@ -107,6 +110,27 @@ class GuiaRemisionIntegrationTest extends TiendaDePrueba {
     }
 
     @Test
+    void encuentraPorRucLaEmpresaDeTransporteDeUnaGuiaAnterior() {
+        String ruc = "20601030013";
+        // Sin guías ni proveedor configurado: se escribe a mano.
+        assertThatThrownBy(() -> transportistaService.buscar(ruc))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("a mano");
+
+        GuiaRemisionRequest base = venta(factura(1).id(), null);
+        guiaService.emitir(new GuiaRemisionRequest(base.serieId(), base.motivo(), null, base.comprobanteId(),
+                base.llegada(), null, BigDecimal.ONE, null, ModalidadTransporte.PUBLICO,
+                new GuiaRemisionRequest.Transportista(ruc, "AGENCIA PRUEBA SAC", "1500123CNG"), false, null, null, null, null));
+
+        assertThat(transportistaService.buscar(" " + ruc + " ")).satisfies(t -> {
+            assertThat(t.razonSocial()).isEqualTo("AGENCIA PRUEBA SAC");
+            assertThat(t.registroMtc()).isEqualTo("1500123CNG");
+            assertThat(t.fuente()).isEqualTo("GUIA_ANTERIOR");
+        });
+        assertThatThrownBy(() -> transportistaService.buscar("2060103001"))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("RUC");
+    }
+
+    @Test
     void transportePublicoExigeUnRucValidoYPrivadoElConductor() {
         VentaResponse factura = factura(1);
         GuiaRemisionRequest base = venta(factura.id(), null);
@@ -172,11 +196,31 @@ class GuiaRemisionIntegrationTest extends TiendaDePrueba {
     void imprimeLaGuiaConSusDatosDeTraslado() throws Exception {
         GuiaRemisionResponse guia = guiaService.emitir(traslado(List.of(new ItemCantidadRequest(jeanB, 2))));
 
-        byte[] pdf = impresionService.generarGuia(guia.id()).contenido();
+        byte[] pdf = impresionService.generarGuia(guia.id(), FormatoImpresion.A4).contenido();
 
         String texto = new org.openpdf.text.pdf.parser.PdfTextExtractor(new org.openpdf.text.pdf.PdfReader(pdf)).getTextFromPage(1);
         assertThat(texto).contains("GUÍA DE REMISIÓN REMITENTE", "T991-00000001",
                 "04 - Traslado entre establecimientos", "PUNTO DE LLEGADA", "establecimiento 9102", "Total de unidades");
+    }
+
+    @Test
+    void imprimeLaGuiaEnTicketConLosMismosDatos() throws Exception {
+        GuiaRemisionResponse guia = guiaService.emitir(venta(factura(2).id(), null));
+
+        var pdf = new org.openpdf.text.pdf.PdfReader(impresionService.generarGuia(guia.id(), FormatoImpresion.TICKET).contenido());
+
+        assertThat(pdf.getNumberOfPages()).isEqualTo(1);
+        assertThat(pdf.getPageSize(1).getWidth()).as("80 o 58 mm de ancho").isLessThan(230);
+        String texto = new org.openpdf.text.pdf.parser.PdfTextExtractor(pdf).getTextFromPage(1);
+        assertThat(texto).contains("T991-00000001", "DESTINATARIO", "20100066603", "Av. Abancay 100", "Total de unidades",
+                "2.000 KG", "Pendiente de");
+    }
+
+    @Test
+    void unDniDeRellenoNoIdentificaAlDestinatario() {
+        assertThat(TipoDocumentoIdentidad.DNI.validar("99999999")).isPresent();
+        assertThat(TipoDocumentoIdentidad.DNI.validar("00000000")).isPresent();
+        assertThat(TipoDocumentoIdentidad.DNI.validar("45678912")).isEmpty();
     }
 
     // ---------- Datos ----------

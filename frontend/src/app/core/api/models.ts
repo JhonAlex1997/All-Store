@@ -166,6 +166,7 @@ export type { TallaResponse } from './models/talla-response';
 export type { TerminarOrdenRequest } from './models/terminar-orden-request';
 export type { TerminarOrdenRequestCantidad } from './models/terminar-orden-request-cantidad';
 export type { TotalesVentasResponse } from './models/totales-ventas-response';
+export type { TransportistaResponse } from './models/transportista-response';
 export type { TrasladoRequest } from './models/traslado-request';
 export type { UsuarioCreateRequest } from './models/usuario-create-request';
 export type { UsuarioResponse } from './models/usuario-response';

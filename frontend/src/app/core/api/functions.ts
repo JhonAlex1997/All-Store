@@ -269,6 +269,8 @@ export type { GuiaRemisionObtener$Params as GuiaRemisionObtener$Params } from '.
 export { guiaRemisionObtener as guiaRemisionObtener } from './fn/guia-remision-controller/guia-remision-obtener';
 export type { GuiaRemisionPdf$Params as GuiaRemisionPdf$Params } from './fn/guia-remision-controller/guia-remision-pdf';
 export { guiaRemisionPdf as guiaRemisionPdf } from './fn/guia-remision-controller/guia-remision-pdf';
+export type { GuiaRemisionTransportista$Params as GuiaRemisionTransportista$Params } from './fn/guia-remision-controller/guia-remision-transportista';
+export { guiaRemisionTransportista as guiaRemisionTransportista } from './fn/guia-remision-controller/guia-remision-transportista';
 export type { SirePedir$Params as SirePedir$Params } from './fn/sire-controller/sire-pedir';
 export { sirePedir as sirePedir } from './fn/sire-controller/sire-pedir';
 export type { SireComparar$Params as SireComparar$Params } from './fn/sire-controller/sire-comparar';

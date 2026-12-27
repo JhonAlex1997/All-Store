@@ -5,8 +5,11 @@ import com.allstore.api.common.idempotencia.SolicitudIdempotente;
 import com.allstore.api.guia.dto.GuiaRemisionRequest;
 import com.allstore.api.guia.dto.GuiaRemisionResponse;
 import com.allstore.api.guia.dto.GuiaRemisionResumenResponse;
+import com.allstore.api.guia.dto.TransportistaResponse;
 import com.allstore.api.guia.entity.MotivoTraslado;
 import com.allstore.api.guia.service.GuiaRemisionService;
+import com.allstore.api.guia.service.TransportistaService;
+import com.allstore.api.impresion.FormatoImpresion;
 import com.allstore.api.impresion.ImpresionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +42,7 @@ public class GuiaRemisionController {
 
     private final GuiaRemisionService guiaService;
     private final ImpresionService impresionService;
+    private final TransportistaService transportistaService;
 
     /**
      * Ej: GET /api/guias?motivo=TRASLADO_ESTABLECIMIENTOS&desde=2026-10-01&hasta=2026-10-31, o las
@@ -60,6 +64,12 @@ public class GuiaRemisionController {
         return guiaService.obtenerDetalle(id);
     }
 
+    /** Empresa de transporte por RUC, para llenar la guía. Ej: GET /api/guias/transportistas/20601030013 */
+    @GetMapping("/transportistas/{ruc}")
+    public TransportistaResponse transportista(@PathVariable String ruc) {
+        return transportistaService.buscar(ruc);
+    }
+
     /**
      * Emite la guía. Traslado entre locales: mueve el stock del local de la serie al de destino.
      * Venta: entrega lo vendido (todo o una parte) a la dirección del cliente.
@@ -70,10 +80,10 @@ public class GuiaRemisionController {
         return guiaService.emitir(request, clave);
     }
 
-    /** Representación impresa en PDF (A4). */
+    /** Representación impresa en PDF. Ej: GET /api/guias/8/pdf?formato=TICKET */
     @GetMapping("/{id}/pdf")
-    public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
-        ImpresionService.Pdf pdf = impresionService.generarGuia(id);
+    public ResponseEntity<byte[]> pdf(@PathVariable Long id, @RequestParam(defaultValue = "A4") FormatoImpresion formato) {
+        ImpresionService.Pdf pdf = impresionService.generarGuia(id, formato);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().filename(pdf.nombreArchivo()).build().toString())

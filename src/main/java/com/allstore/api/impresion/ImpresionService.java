@@ -158,11 +158,11 @@ public class ImpresionService {
         return new Pdf(sp.numero() + (formato == FormatoImpresion.TICKET ? "-ticket" : "") + ".pdf", pdf);
     }
 
-    public Pdf generarGuia(Long guiaId) {
+    public Pdf generarGuia(Long guiaId, FormatoImpresion formato) {
         GuiaRemisionResponse guia = guiaService.obtenerDetalle(guiaId);
         Empresa empresa = empresaService.buscarEntidad()
                 .orElseThrow(() -> new BusinessException("Registra los datos de la empresa antes de imprimir guías"));
-        return new Pdf(guia.numero() + ".pdf", guiaPdf.generar(datosGuia(guia, empresa)));
+        return new Pdf(guia.numero() + ".pdf", guiaPdf.generar(datosGuia(guia, empresa), formato));
     }
 
     DatosGuia datosGuia(GuiaRemisionResponse g, Empresa empresa) {
@@ -190,7 +190,8 @@ public class ImpresionService {
                 aceptada ? g.sunat().codigoQr() : null,
                 "Representación impresa de la " + capitalizar(titulo) + "."
                         + (aceptada ? " Consulte su validez escaneando el código QR." : " Pendiente de aceptación por SUNAT."),
-                g.emitidoPor());
+                g.emitidoPor(),
+                empresa.getAnchoTicket());
     }
 
     private static String punto(GuiaRemisionResponse.Punto p, String local) {

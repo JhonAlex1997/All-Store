@@ -18,7 +18,10 @@ import { GuiaRemisionObtener$Params } from '../fn/guia-remision-controller/guia-
 import { guiaRemisionPdf } from '../fn/guia-remision-controller/guia-remision-pdf';
 import { GuiaRemisionPdf$Params } from '../fn/guia-remision-controller/guia-remision-pdf';
 import { GuiaRemisionResponse } from '../models/guia-remision-response';
+import { guiaRemisionTransportista } from '../fn/guia-remision-controller/guia-remision-transportista';
+import { GuiaRemisionTransportista$Params } from '../fn/guia-remision-controller/guia-remision-transportista';
 import { PageResponseGuiaRemisionResumenResponse } from '../models/page-response-guia-remision-resumen-response';
+import { TransportistaResponse } from '../models/transportista-response';
 
 @Injectable({ providedIn: 'root' })
 export class GuiaRemisionControllerService extends BaseService {
@@ -124,6 +127,31 @@ export class GuiaRemisionControllerService extends BaseService {
   guiaRemisionPdf(params: GuiaRemisionPdf$Params, context?: HttpContext): Promise<Blob> {
     const resp = this.guiaRemisionPdf$Response(params, context);
     return resp.then((r: StrictHttpResponse<Blob>): Blob => r.body);
+  }
+
+  /** Path part for operation `guiaRemisionTransportista()` */
+  static readonly GuiaRemisionTransportistaPath = '/api/guias/transportistas/{ruc}';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `guiaRemisionTransportista()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  guiaRemisionTransportista$Response(params: GuiaRemisionTransportista$Params, context?: HttpContext): Promise<StrictHttpResponse<TransportistaResponse>> {
+    const obs = guiaRemisionTransportista(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `guiaRemisionTransportista$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  guiaRemisionTransportista(params: GuiaRemisionTransportista$Params, context?: HttpContext): Promise<TransportistaResponse> {
+    const resp = this.guiaRemisionTransportista$Response(params, context);
+    return resp.then((r: StrictHttpResponse<TransportistaResponse>): TransportistaResponse => r.body);
   }
 
 }

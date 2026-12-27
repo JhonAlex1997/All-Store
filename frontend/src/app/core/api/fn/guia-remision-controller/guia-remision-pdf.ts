@@ -10,12 +10,14 @@ import { RequestBuilder } from '../../request-builder';
 
 export interface GuiaRemisionPdf$Params {
   id: number;
+  formato?: 'A4' | 'TICKET';
 }
 
 export function guiaRemisionPdf(http: HttpClient, rootUrl: string, params: GuiaRemisionPdf$Params, context?: HttpContext): Observable<StrictHttpResponse<Blob>> {
   const rb = new RequestBuilder(rootUrl, guiaRemisionPdf.PATH, 'get');
   if (params) {
     rb.path('id', params.id, {});
+    rb.query('formato', params.formato, {});
   }
 
   return http.request(

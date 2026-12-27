@@ -11,7 +11,7 @@ import { SesionService } from '../../core/auth/sesion.service';
 import { mensajeDeError } from '../../core/http/error-api';
 import { SIN_AVISO } from '../../core/http/errores.interceptor';
 import { FechaLimaPipe } from '../../shared/formato/fecha-lima.pipe';
-import { abrirPdf } from '../../shared/impresion/imprimir-pdf';
+import { abrirPdf, imprimirPdf } from '../../shared/impresion/imprimir-pdf';
 import { ESTADOS_SUNAT } from '../../shared/ventas/etiquetas-venta';
 import { MODALIDADES, MOTIVOS } from './guias-reglas';
 
@@ -29,7 +29,8 @@ import { MODALIDADES, MOTIVOS } from './guias-reglas';
         </div>
         <span style="flex:1"></span>
         @if (estadoSunat(); as s) { <p-tag [value]="'SUNAT: ' + s.etiqueta" [severity]="s.severidad" /> }
-        <p-button label="PDF" icon="pi pi-file-pdf" severity="secondary" [outlined]="true" [loading]="abriendo()" (onClick)="pdf()" />
+        <p-button label="Ticket" icon="pi pi-print" severity="secondary" [outlined]="true" [loading]="abriendo() === 'TICKET'" (onClick)="pdf('TICKET')" />
+        <p-button label="A4" icon="pi pi-file-pdf" severity="secondary" [outlined]="true" [loading]="abriendo() === 'A4'" (onClick)="pdf('A4')" />
       </div>
 
       @if (g.sunat?.estado === 'RECHAZADO') {
@@ -118,7 +119,7 @@ export class GuiaDetalle {
   protected readonly esAdmin = inject(SesionService).tieneRol('ADMIN');
   protected readonly guia = signal<GuiaRemisionResponse | null>(null);
   protected readonly noDisponible = signal<string | null>(null);
-  protected readonly abriendo = signal(false);
+  protected readonly abriendo = signal<'TICKET' | 'A4' | null>(null);
 
   constructor() {
     effect(() => {
@@ -150,14 +151,15 @@ export class GuiaDetalle {
     return (this.guia()?.detalles ?? []).reduce((s, d) => s + (d.cantidad ?? 0), 0);
   }
 
-  protected async pdf(): Promise<void> {
+  protected async pdf(formato: 'TICKET' | 'A4'): Promise<void> {
     const id = this.guia()?.id;
     if (!id || this.abriendo()) return;
-    this.abriendo.set(true);
+    this.abriendo.set(formato);
     try {
-      abrirPdf(await this.api.guiaRemisionPdf({ id }));
+      const pdf = await this.api.guiaRemisionPdf({ id, formato });
+      if (formato === 'TICKET') imprimirPdf(pdf); else abrirPdf(pdf);
     } finally {
-      this.abriendo.set(false);
+      this.abriendo.set(null);
     }
   }
 }

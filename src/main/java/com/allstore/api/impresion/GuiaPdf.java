@@ -20,17 +20,24 @@ import static com.allstore.api.impresion.ComprobantePdf.FONDO_ENCABEZADO;
 import static com.allstore.api.impresion.ComprobantePdf.GRIS;
 import static com.allstore.api.impresion.ComprobantePdf.celda;
 import static com.allstore.api.impresion.ComprobantePdf.celdaCentrada;
+import static com.allstore.api.impresion.ComprobantePdf.centrado;
 import static com.allstore.api.impresion.ComprobantePdf.contacto;
 import static com.allstore.api.impresion.ComprobantePdf.derecha;
+import static com.allstore.api.impresion.ComprobantePdf.dosColumnas;
+import static com.allstore.api.impresion.ComprobantePdf.encabezado;
 import static com.allstore.api.impresion.ComprobantePdf.escribir;
+import static com.allstore.api.impresion.ComprobantePdf.escribirTicket;
 import static com.allstore.api.impresion.ComprobantePdf.espacio;
 import static com.allstore.api.impresion.ComprobantePdf.etiquetaValor;
 import static com.allstore.api.impresion.ComprobantePdf.fuente;
 import static com.allstore.api.impresion.ComprobantePdf.qr;
+import static com.allstore.api.impresion.ComprobantePdf.qrCentrado;
+import static com.allstore.api.impresion.ComprobantePdf.separador;
 import static com.allstore.api.impresion.ComprobantePdf.sinBorde;
+import static com.allstore.api.impresion.ComprobantePdf.texto;
 
 /**
- * Representación impresa de la guía de remisión remitente (A4), con el mismo estilo que los
+ * Representación impresa de la guía de remisión remitente (A4 o ticket), con el mismo estilo que los
  * comprobantes: emisor y recuadro con RUC y número arriba, datos del traslado, prendas y, cuando
  * SUNAT ya la aceptó, el código QR con el enlace de consulta de su constancia.
  */
@@ -40,12 +47,67 @@ public class GuiaPdf {
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    public byte[] generar(DatosGuia d) {
+    public byte[] generar(DatosGuia d, FormatoImpresion formato) {
         try {
-            return a4(d);
+            return formato == FormatoImpresion.TICKET ? ticket(d) : a4(d);
         } catch (DocumentException | IOException e) {
             throw new IllegalStateException("No se pudo generar el PDF de " + d.numero(), e);
         }
+    }
+
+    /** Los mismos datos que el A4, para la impresora térmica: el papel que acompaña al paquete. */
+    private byte[] ticket(DatosGuia d) throws DocumentException, IOException {
+        ComprobantePdf.Ticket m = ComprobantePdf.Ticket.de(d.anchoTicketMm());
+        PdfPTable t = m.tabla();
+        encabezado(t, m, d.emisor(), null, d.titulo(), d.numero());
+
+        dosColumnas(t, "Fecha de emisión:", FECHA_HORA.format(d.fechaEmision()), m.normal(), m.normal());
+        dosColumnas(t, "Inicio del traslado:", FECHA.format(d.fechaTraslado()), m.normal(), m.negrita());
+        texto(t, "Motivo: " + d.motivo(), m.normal());
+        texto(t, "Modalidad: " + d.modalidad(), m.normal());
+        if (d.documentoRelacionado() != null) {
+            texto(t, "Documento: " + d.documentoRelacionado(), m.normal());
+        }
+        dosColumnas(t, "Peso bruto:", peso(d), m.normal(), m.normal());
+        if (d.numeroBultos() != null) {
+            dosColumnas(t, "Bultos:", String.valueOf(d.numeroBultos()), m.normal(), m.normal());
+        }
+        separador(t, false);
+
+        texto(t, "DESTINATARIO", m.negrita());
+        texto(t, d.destinatario(), m.normal());
+        texto(t, "PUNTO DE PARTIDA", m.negrita());
+        texto(t, d.partida(), m.normal());
+        texto(t, "PUNTO DE LLEGADA", m.negrita());
+        texto(t, d.llegada(), m.normal());
+        texto(t, "TRANSPORTE", m.negrita());
+        for (String linea : d.transporte()) {
+            texto(t, linea, m.normal());
+        }
+        separador(t, false);
+
+        dosColumnas(t, "PRENDA", "CANTIDAD", m.chica(), m.chica());
+        for (DatosGuia.Linea l : d.lineas()) {
+            texto(t, l.descripcion(), m.negrita());
+            dosColumnas(t, "Cód. " + l.codigo(), l.cantidad() + " " + l.unidad(), m.chica(), m.normal());
+        }
+        separador(t, false);
+        dosColumnas(t, "Total de unidades", String.valueOf(d.lineas().stream().mapToInt(DatosGuia.Linea::cantidad).sum()),
+                m.negrita(), m.negrita());
+        if (d.observacion() != null) {
+            texto(t, "Obs.: " + d.observacion(), m.chica());
+        }
+
+        if (d.enlaceQr() != null) {
+            t.addCell(qrCentrado(d.enlaceQr(), m));
+        }
+        centrado(t, d.leyenda(), m.chica());
+        centrado(t, "Emitido por: " + d.emitidoPor(), m.chica());
+        return escribirTicket(t, m, d.marcaDeAgua());
+    }
+
+    private static String peso(DatosGuia d) {
+        return d.pesoBrutoKg().setScale(3, RoundingMode.HALF_UP).toPlainString() + " KG";
     }
 
     private byte[] a4(DatosGuia d) throws DocumentException, IOException {
@@ -88,7 +150,7 @@ public class GuiaPdf {
             etiquetaValor(datos, "Inicio del traslado:", FECHA.format(d.fechaTraslado()), negrita, normal);
             etiquetaValor(datos, "Motivo:", d.motivo(), negrita, normal);
             etiquetaValor(datos, "Modalidad:", d.modalidad(), negrita, normal);
-            etiquetaValor(datos, "Peso bruto:", d.pesoBrutoKg().setScale(3, RoundingMode.HALF_UP).toPlainString() + " KG", negrita, normal);
+            etiquetaValor(datos, "Peso bruto:", peso(d), negrita, normal);
             etiquetaValor(datos, "Bultos:", d.numeroBultos() == null ? "-" : String.valueOf(d.numeroBultos()), negrita, normal);
             if (d.documentoRelacionado() != null) {
                 etiquetaValor(datos, "Documento:", d.documentoRelacionado(), negrita, normal);

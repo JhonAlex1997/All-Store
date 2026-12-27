@@ -203,6 +203,10 @@ public class GuiaRemisionService {
             throw new BusinessException("La guía exige identificar al destinatario: la venta " + comprobante.getNumeroImpreso()
                     + " es a \"Clientes varios\"");
         }
+        TipoDocumentoIdentidad.desdeCodigoSunat(comprobante.getClienteTipoDocumento())
+                .validar(comprobante.getClienteNumeroDocumento()).ifPresent(error -> {
+                    throw new BusinessException("La guía no puede salir a nombre de " + comprobante.getClienteNombre() + ": " + error);
+                });
         guia.setComprobante(comprobante);
         guia.setDestinatarioTipoDocumento(comprobante.getClienteTipoDocumento());
         guia.setDestinatarioNumeroDocumento(comprobante.getClienteNumeroDocumento());

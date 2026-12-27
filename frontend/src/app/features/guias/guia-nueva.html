@@ -123,10 +123,19 @@
         <div class="as-rejilla tres">
           <div class="as-campo">
             <label for="g-truc">RUC de la agencia</label>
-            <input pInputText id="g-truc" [(ngModel)]="transportista.ruc" (ngModelChange)="$event?.length === 11 && consultarRuc()"
-                   (blur)="consultarRuc()" maxlength="11" inputmode="numeric" autocomplete="off" placeholder="20…" />
-            @if (consultandoRuc()) { <small class="as-ayuda">Consultando en SUNAT…</small> }
-            @if (avisoRuc()) { <small class="as-error">{{ avisoRuc() }}</small> }
+            <div class="ruc">
+              <input pInputText id="g-truc" [ngModel]="transportista.ruc" (ngModelChange)="cambiarRuc($event ?? '')" (blur)="salirDelRuc()"
+                     (keydown.enter)="$event.preventDefault(); consultarRuc()" maxlength="11" inputmode="numeric" autocomplete="off"
+                     placeholder="20…" aria-describedby="g-truc-aviso" />
+              <p-button icon="pi pi-search" severity="secondary" [outlined]="true" [loading]="consultandoRuc()" (onClick)="consultarRuc()"
+                        ariaLabel="Buscar la empresa por su RUC" />
+            </div>
+            <div id="g-truc-aviso" aria-live="polite">
+              @if (consultandoRuc()) { <small class="as-ayuda">Buscando…</small> }
+              @if (notaRuc()) { <small class="as-ayuda">{{ notaRuc() }}</small> }
+              @if (avisoRuc()) { <small class="as-error">{{ avisoRuc() }}</small> }
+              @if (verEnSunat()) { <a class="ver-sunat" [href]="paginaRucSunat" target="_blank" rel="noopener noreferrer">Buscarlo en la página de SUNAT</a> }
+            </div>
           </div>
           <div class="as-campo ancho">
             <label for="g-trs">Razón social</label>

@@ -172,6 +172,7 @@ export type { TallaResponse } from './models/talla-response';
 export type { TerminarOrdenRequest } from './models/terminar-orden-request';
 export type { TerminarOrdenRequestCantidad } from './models/terminar-orden-request-cantidad';
 export type { TotalesVentasResponse } from './models/totales-ventas-response';
+export type { TransportistaResponse } from './models/transportista-response';
 export type { TrasladoRequest } from './models/traslado-request';
 export type { UsuarioCreateRequest } from './models/usuario-create-request';
 export type { UsuarioResponse } from './models/usuario-response';
@@ -499,6 +500,8 @@ export type { GuiaRemisionObtener$Params as GuiaRemisionObtener$Params } from '.
 export { guiaRemisionObtener as guiaRemisionObtener } from './fn/guia-remision-controller/guia-remision-obtener';
 export type { GuiaRemisionPdf$Params as GuiaRemisionPdf$Params } from './fn/guia-remision-controller/guia-remision-pdf';
 export { guiaRemisionPdf as guiaRemisionPdf } from './fn/guia-remision-controller/guia-remision-pdf';
+export type { GuiaRemisionTransportista$Params as GuiaRemisionTransportista$Params } from './fn/guia-remision-controller/guia-remision-transportista';
+export { guiaRemisionTransportista as guiaRemisionTransportista } from './fn/guia-remision-controller/guia-remision-transportista';
 export type { SirePedir$Params as SirePedir$Params } from './fn/sire-controller/sire-pedir';
 export { sirePedir as sirePedir } from './fn/sire-controller/sire-pedir';
 export type { SireComparar$Params as SireComparar$Params } from './fn/sire-controller/sire-comparar';

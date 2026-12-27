@@ -13,6 +13,9 @@ public interface GuiaRemisionRepository extends JpaRepository<GuiaRemision, Long
 
     Optional<GuiaRemision> findByClaveIdempotencia(String clave);
 
+    /** La última guía que llevó esa empresa de transporte. */
+    Optional<GuiaRemision> findFirstByTransportistaRucOrderByIdDesc(String ruc);
+
     interface CantidadPorVariante {
         Long getVarianteId();
 
