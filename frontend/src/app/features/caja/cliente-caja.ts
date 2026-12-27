@@ -35,7 +35,8 @@ type Tipo = 'DNI' | 'RUC';
     } @else {
       <div class="buscar">
         <input pInputText [(ngModel)]="numero" [placeholder]="placeholder()" maxlength="11" inputmode="numeric"
-               (keydown.enter)="buscar()" (ngModelChange)="manual.set(false); error.set(null)" fluid aria-label="DNI o RUC del cliente" />
+               (keydown.enter)="buscar()" (ngModelChange)="manual.set(false); error.set(null)" fluid aria-label="DNI o RUC del cliente"
+               [title]="store.tipo() === 'FACTURA' ? '' : 'Opcional: vacío = Clientes varios'" />
         <p-button icon="pi pi-search" [loading]="buscando()" (onClick)="buscar()" ariaLabel="Buscar cliente" />
       </div>
       @if (error(); as e) { <small class="nota">{{ e }}</small> }
@@ -48,8 +49,6 @@ type Tipo = 'DNI' | 'RUC';
           }
           <p-button label="Usar este cliente" size="small" [loading]="buscando()" [disabled]="!nombre.trim()" (onClick)="registrar()" />
         </div>
-      } @else if (!error()) {
-        <small class="nota">{{ store.tipo() === 'FACTURA' ? 'La factura necesita RUC.' : 'Vacío = Clientes varios.' }}</small>
       }
     }
   `,
@@ -81,7 +80,7 @@ export class ClienteCaja {
   private registrando = false;
   private readonly clave = nuevaClave();
 
-  protected readonly placeholder = computed(() => (this.store.tipo() === 'FACTURA' ? 'RUC del cliente' : 'DNI o RUC (opcional)'));
+  protected readonly placeholder = computed(() => (this.store.tipo() === 'FACTURA' ? 'RUC del cliente' : 'DNI o RUC'));
   protected readonly tipoDetectado = computed<Tipo>(() => (this.numeroActual().length === 11 ? 'RUC' : 'DNI'));
 
   protected async buscar(): Promise<void> {

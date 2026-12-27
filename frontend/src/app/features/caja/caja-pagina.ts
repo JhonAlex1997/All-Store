@@ -64,6 +64,11 @@ export class CajaPagina implements OnInit {
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
+  /** Última prenda agregada: la lista se desplaza hasta ella y la marca un momento. */
+  protected readonly recien = signal<number | null>(null);
+  private finResaltado: ReturnType<typeof setTimeout> | undefined;
+  private readonly pagina = inject<ElementRef<HTMLElement>>(ElementRef);
+
   private readonly buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
 
   protected readonly tipos: { valor: TipoVenta; etiqueta: string }[] = [
@@ -274,6 +279,7 @@ export class CajaPagina implements OnInit {
   protected agregar(producto: ProductoCajaResponse, variante: Variante): void {
     if (this.avisarCarritoFijo()) return;
     this.store.agregar(producto, variante);
+    this.resaltar(variante.varianteId);
   }
 
   /** Cobrando una proforma o entregando una separación no se agregan prendas: va tal como se cotizó o separó. */
@@ -355,6 +361,18 @@ export class CajaPagina implements OnInit {
     }
   }
 
+  private resaltar(varianteId: number | undefined): void {
+    if (varianteId == null) return;
+    clearTimeout(this.finResaltado);
+    // Se apaga antes de encender: agregar dos veces la misma prenda la marca las dos veces.
+    this.recien.set(null);
+    this.finResaltado = setTimeout(() => {
+      this.recien.set(varianteId);
+      this.pagina.nativeElement.querySelector(`[data-variante="${varianteId}"]`)?.scrollIntoView({ block: 'nearest' });
+      this.finResaltado = setTimeout(() => this.recien.set(null), 1600);
+    }, 30);
+  }
+
   /** Busca el código exacto (barras o SKU) y agrega esa prenda. */
   private async agregarPorCodigo(codigo: string): Promise<boolean> {
     const local = this.store.establecimientoId();
@@ -369,6 +387,7 @@ export class CajaPagina implements OnInit {
           return true;
         }
         this.store.agregar(producto, v);
+        this.resaltar(v.varianteId);
         this.avisos.add({ severity: 'success', summary: 'Agregado', detail: `${producto.nombre} · ${v.talla} · ${v.color}`, life: 1500 });
         return true;
       }

@@ -14,10 +14,12 @@ kbd {
   color: var(--as-texto-suave);
 }
 
-/* La caja ocupa todo el alto disponible: el carrito siempre a la vista. */
+/* La caja ocupa todo el alto disponible. El carrito va de arriba a abajo, junto a la barra: cuantas más
+   prendas se vean sin desplazar, mejor. */
 .pos {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(400px, 34vw, 540px);
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 1rem;
   height: calc(100dvh - 56px - 3rem);
   min-height: 520px;
@@ -26,7 +28,7 @@ kbd {
 .barra-caja {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: .4rem 1.25rem;
   padding: .6rem 1rem;
   background: #fff;
   border: 1px solid var(--as-borde);
@@ -39,16 +41,11 @@ kbd {
 
 .punto { width: 9px; height: 9px; border-radius: 50%; background: #1d9a5a; box-shadow: 0 0 0 3px #d8f2e3; }
 
-.cuerpo {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 400px;
-  gap: 1rem;
-  flex: 1;
-  min-height: 0;
-}
+/* Catálogo y carrito se ubican directamente en la rejilla de la página. */
+.cuerpo { display: contents; }
 
 /* Catálogo */
-.catalogo { display: flex; flex-direction: column; gap: .75rem; min-height: 0; }
+.catalogo { grid-area: 2 / 1; display: flex; flex-direction: column; gap: .75rem; min-height: 0; }
 
 .busqueda {
   position: relative;
@@ -84,48 +81,70 @@ kbd {
 
 /* Carrito */
 .carrito {
+  grid-area: 1 / 2 / span 2;
   display: flex;
   flex-direction: column;
-  gap: .75rem;
+  gap: .6rem;
   background: #fff;
   border: 1px solid var(--as-borde);
   border-radius: 14px;
   padding: 1rem;
   min-height: 0;
+  /* En una ventana muy baja se desplaza el panel: nada se sale del recuadro. */
+  overflow-y: auto;
   box-shadow: 0 4px 18px rgba(20, 20, 19, .05);
 }
 
-.titulo-carrito { font-family: var(--as-serif); font-size: 1.15rem; font-weight: 600; }
+.titulo-carrito {
+  display: flex;
+  align-items: baseline;
+  gap: .6rem;
+
+  span { font-family: var(--as-serif); font-size: 1.15rem; font-weight: 600; }
+  small { font-size: 13px; color: var(--as-texto-suave); }
+}
 
 .comprobante {
   display: flex;
   flex-direction: column;
   gap: .5rem;
-  padding-top: .75rem;
+  padding-top: .6rem;
   border-top: 1px solid var(--as-borde);
 }
 
-.titulo-seccion {
-  font-size: .72rem;
-  text-transform: uppercase;
-  letter-spacing: .07em;
-  color: var(--as-texto-suave);
+/* Uno al lado del otro si caben; si no, uno debajo del otro. */
+.tipo-y-cliente {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+
+  p-selectbutton { flex: 1 0 300px; }
+  as-cliente-caja { flex: 1 1 160px; min-width: 0; }
+  /* Con cliente elegido, su nombre completo (una razón social es larga) va en su propia fila. */
+  &.con-cliente as-cliente-caja { flex-basis: 100%; }
 }
 
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
 /* styleClass de p-selectbutton se aplica a cada botón: el contenedor se estira aparte. */
-.comprobante p-selectbutton { display: flex; width: 100%; }
+.comprobante p-selectbutton { display: flex; }
 :host ::ng-deep .p-togglebutton.tipos { flex: 1; white-space: nowrap; padding-inline: .5rem; }
 
-.lineas { flex: 1; overflow-y: auto; min-height: 80px; margin: 0 -.25rem; padding: 0 .25rem; }
+.lineas { flex: 1; overflow-y: auto; min-height: 110px; margin: 0 -.25rem; padding: 0 .25rem; }
 
 .linea {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto auto;
   gap: .5rem;
   align-items: center;
-  padding: .6rem 0;
+  padding: .4rem .25rem;
   border-bottom: 1px dashed var(--as-borde);
 }
+
+/* Lo último que se agregó: se ve aunque la lista sea larga. */
+.linea.recien { animation: recien 1.6s ease-out; border-radius: 6px; }
+@keyframes recien { from, 40% { background: var(--as-rosa-claro); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .linea.recien { animation: none; background: var(--as-rosa-claro); } }
 
 .descripcion {
   display: flex;
@@ -133,8 +152,8 @@ kbd {
   line-height: 1.25;
   min-width: 0;
 
-  b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
-  span { font-size: 12px; color: var(--as-texto-suave); }
+  b { overflow-wrap: anywhere; font-size: 13.5px; }
+  span { font-size: 12.5px; color: var(--as-texto-suave); }
   .campana { color: var(--as-rosa-fuerte); font-weight: 600; }
 }
 
@@ -200,25 +219,33 @@ kbd {
   small { color: var(--as-texto-suave); font-size: 12px; text-align: right; }
 }
 
-.totales {
+.desglose .fila { display: flex; justify-content: space-between; font-size: 13px; font-variant-numeric: tabular-nums; padding: .1rem 0; }
+.desglose .ahorro { color: var(--as-rosa-fuerte); }
+
+.cobro {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
   border-top: 1px solid var(--as-borde);
   padding-top: .6rem;
 
-  .fila { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; padding: .15rem 0; }
-  .ahorro { color: var(--as-rosa-fuerte); }
-  .total { font-size: 1.6rem; font-weight: 700; letter-spacing: -.3px; }
-  small { font-size: 12px; }
+  p-button { flex: 1; }
 }
 
-:host ::ng-deep .cobrar { padding: 1rem; font-size: 1.1rem; font-weight: 700; border-radius: 12px; }
-
-.pie-carrito {
+.total {
   display: flex;
-  align-items: center;
-  gap: .4rem;
-  font-size: 12px;
-  color: var(--as-texto-suave);
+  flex-direction: column;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+
+  .etiqueta { font-size: 13px; font-weight: 600; }
+  b { font-size: 1.6rem; letter-spacing: -.3px; white-space: nowrap; }
+  small { font-size: 11.5px; }
 }
+
+.otras-acciones { display: flex; gap: .5rem; p-button { flex: 1; } }
+
+:host ::ng-deep .cobrar { padding: .9rem; font-size: 1.1rem; font-weight: 700; border-radius: 12px; }
 
 .vaciar {
   margin-left: auto;
@@ -231,8 +258,9 @@ kbd {
 }
 
 @media (max-width: 1100px) {
-  .pos { height: auto; }
-  .cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .pos { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .catalogo, .carrito { grid-area: auto; }
+  .lineas { overflow: visible; }
   .resultados { overflow: visible; }
 }
 
@@ -246,7 +274,6 @@ kbd {
   button { border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; font-size: 12.5px; }
   &.editando { background: #fff7e6; border-color: #f3d9a4; color: #7a4d00; }
 }
-:host ::ng-deep .guardar-proforma { margin-top: .5rem; }
 .proforma-guardada {
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: .75rem;
   .numero { font-family: ui-monospace, Consolas, monospace; font-size: 1.15rem; font-weight: 700; }
@@ -257,9 +284,6 @@ kbd {
   as-proforma-acciones { align-self: stretch; align-items: center; }
 }
 .ver-proformas { margin-right: auto; align-self: center; font-size: 13px; }
-
-// Vendedor que atendió: debajo del cliente.
-:host ::ng-deep .vendedor { margin-top: .5rem; }
 
 .proforma-cargada.separacion { background: #eef8f1; border-color: #bfe3cb; color: #14532d; }
 .proforma-guardada .recibo { display: flex; gap: .5rem; justify-content: center; }
