@@ -44,6 +44,8 @@ install -d -m 700 -o root -g root "$ANTES"
 
 decir "Base de datos"
 systemctl enable --now postgresql
+# Si el servidor ya traía otra versión de PostgreSQL, Ubuntu instala la 17 sin crearle su clúster.
+[ -n "$(puerto_pg)" ] || pg_createcluster 17 main --encoding UTF8 --locale C.UTF-8
 pg_ctlcluster 17 main start 2>/dev/null || true
 PUERTO=$(puerto_pg)
 [ -n "$PUERTO" ] || fallar "PostgreSQL 17 no tiene su clúster «main»"
