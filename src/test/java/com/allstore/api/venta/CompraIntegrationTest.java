@@ -9,6 +9,7 @@ import com.allstore.api.compra.dto.ProveedorRequest;
 import com.allstore.api.compra.entity.TipoDocumentoCompra;
 import com.allstore.api.compra.service.CompraService;
 import com.allstore.api.compra.service.ProveedorService;
+import com.allstore.api.config.JpaAuditingConfig;
 import com.allstore.api.insumo.dto.InsumoRequest;
 import com.allstore.api.insumo.dto.StockInsumoResponse;
 import com.allstore.api.insumo.service.InsumoService;
@@ -44,7 +45,7 @@ class CompraIntegrationTest extends TiendaDePrueba {
     @Test
     void unaFacturaHaceEntrarPrendasEInsumosYSeparaElIgv() {
         CompraResponse compra = compraService.registrar(new CompraRequest(proveedor, tienda, TipoDocumentoCompra.FACTURA,
-                "F001", "123", LocalDate.now().minusDays(2), null, null, true, List.of(
+                "F001", "123", LocalDate.now(JpaAuditingConfig.ZONA_LIMA).minusDays(2), null, null, true, List.of(
                 new CompraRequest.Item(jeanA, null, null, new BigDecimal("10"), new BigDecimal("40.00"), null),
                 new CompraRequest.Item(null, tela, null, new BigDecimal("25.5"), new BigDecimal("12.00"), null),
                 new CompraRequest.Item(null, null, "Flete", new BigDecimal("1"), new BigDecimal("50.00"), false))));
@@ -61,7 +62,7 @@ class CompraIntegrationTest extends TiendaDePrueba {
         assertThat(productoService.obtenerVariantes(List.of(jeanA)).get(jeanA).getCostoEfectivo()).isEqualByComparingTo("40.00");
 
         assertThatThrownBy(() -> compraService.registrar(new CompraRequest(proveedor, tienda, TipoDocumentoCompra.FACTURA,
-                "f001", "123", LocalDate.now(), null, null, false, List.of(
+                "f001", "123", LocalDate.now(JpaAuditingConfig.ZONA_LIMA), null, null, false, List.of(
                 new CompraRequest.Item(jeanA, null, null, BigDecimal.ONE, BigDecimal.TEN, null)))))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("ya está registrada");
     }
@@ -69,7 +70,7 @@ class CompraIntegrationTest extends TiendaDePrueba {
     @Test
     void unaBoletaNoTieneCreditoFiscalYSinPedirloNoCambiaElCosto() {
         CompraResponse compra = compraService.registrar(new CompraRequest(proveedor, tienda, TipoDocumentoCompra.BOLETA,
-                "B001", "9", LocalDate.now(), null, null, false, List.of(
+                "B001", "9", LocalDate.now(JpaAuditingConfig.ZONA_LIMA), null, null, false, List.of(
                 new CompraRequest.Item(jeanB, null, null, new BigDecimal("2"), new BigDecimal("50.00"), null))));
         assertThat(compra.igv()).isEqualByComparingTo("0");
         assertThat(compra.noGravado()).isEqualByComparingTo("100.00");
@@ -80,7 +81,7 @@ class CompraIntegrationTest extends TiendaDePrueba {
     @Test
     void anularSacaDelStockLoQueEntro() {
         CompraResponse compra = compraService.registrar(new CompraRequest(proveedor, tienda, TipoDocumentoCompra.FACTURA,
-                "F001", "200", LocalDate.now(), null, null, false, List.of(
+                "F001", "200", LocalDate.now(JpaAuditingConfig.ZONA_LIMA), null, null, false, List.of(
                 new CompraRequest.Item(jeanA, null, null, new BigDecimal("3"), new BigDecimal("40.00"), null))));
         assertThat(stock(jeanA, tienda)).isEqualTo(8);
 
@@ -88,7 +89,7 @@ class CompraIntegrationTest extends TiendaDePrueba {
         assertThat(anulada.estado()).isEqualTo("ANULADA");
         assertThat(stock(jeanA, tienda)).isEqualTo(5);
         assertThatThrownBy(() -> compraService.registrar(new CompraRequest(proveedor, tienda, TipoDocumentoCompra.FACTURA,
-                "F001", "300", LocalDate.now(), null, null, false, List.of(
+                "F001", "300", LocalDate.now(JpaAuditingConfig.ZONA_LIMA), null, null, false, List.of(
                 new CompraRequest.Item(jeanA, null, null, new BigDecimal("1.5"), BigDecimal.TEN, null)))))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("número entero");
     }

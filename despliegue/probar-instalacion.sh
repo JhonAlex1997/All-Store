@@ -3,7 +3,8 @@
 # copia, sube, restaura, actualiza y comprueba que una versión rota se revierte.
 #   sudo bash probar-instalacion.sh allstore-VERSION.tar.gz
 # NO la ejecutes en el servidor real.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "Se detuvo en la línea $LINENO: $BASH_COMMAND" >&2' ERR
 [ "${CI:-}" = true ] || { echo "Solo para el CI o una máquina desechable (CI=true)" >&2; exit 1; }
 PAQUETE=$(readlink -f "$1")
 DOMINIO=allstore.test

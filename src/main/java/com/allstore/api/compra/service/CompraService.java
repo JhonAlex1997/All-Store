@@ -12,6 +12,7 @@ import com.allstore.api.compra.entity.Compra;
 import com.allstore.api.compra.entity.CompraDetalle;
 import com.allstore.api.compra.entity.Proveedor;
 import com.allstore.api.compra.repository.CompraRepository;
+import com.allstore.api.config.JpaAuditingConfig;
 import com.allstore.api.empresa.entity.Establecimiento;
 import com.allstore.api.empresa.service.EstablecimientoService;
 import com.allstore.api.insumo.entity.Insumo;
@@ -70,7 +71,7 @@ public class CompraService {
             throw new BusinessException("La " + request.tipoDocumento().name().toLowerCase() + " " + serie + "-" + numero
                     + " de " + proveedor.getRazonSocial() + " ya está registrada");
         }
-        if (request.fechaEmision().isAfter(LocalDate.now())) {
+        if (request.fechaEmision().isAfter(LocalDate.now(JpaAuditingConfig.ZONA_LIMA))) {
             throw new BusinessException("La fecha de emisión no puede ser futura");
         }
         YearMonth emision = YearMonth.from(request.fechaEmision());

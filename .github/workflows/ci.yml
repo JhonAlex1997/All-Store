@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -54,7 +54,9 @@ jobs:
       - name: Pruebas
         env:
           RESPALDO_HERRAMIENTAS: /usr/lib/postgresql/17/bin
-        run: ./mvnw -B test
+        run: |
+          set -o pipefail
+          ./mvnw -B test | tee salida.log || { bash .github/anotar-error.sh salida.log '^\[ERROR\]'; exit 1; }
 
       - name: Reporte de pruebas
         if: failure()
@@ -69,7 +71,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -88,7 +90,10 @@ jobs:
         run: bash despliegue/preparar-paquete.sh ci
 
       - name: Instalar y probar
-        run: sudo CI=true bash despliegue/probar-instalacion.sh target/allstore-ci.tar.gz
+        run: |
+          set -o pipefail
+          sudo CI=true bash despliegue/probar-instalacion.sh target/allstore-ci.tar.gz 2>&1 | tee salida.log \
+            || { bash .github/anotar-error.sh salida.log; exit 1; }
 
       - name: Registro del sistema
         if: failure()

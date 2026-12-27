@@ -10,6 +10,7 @@ import com.allstore.api.compra.dto.ProveedorRequest;
 import com.allstore.api.compra.entity.TipoDocumentoCompra;
 import com.allstore.api.compra.service.CompraService;
 import com.allstore.api.compra.service.ProveedorService;
+import com.allstore.api.config.JpaAuditingConfig;
 import com.allstore.api.insumo.dto.AjusteInsumoRequest;
 import com.allstore.api.insumo.dto.InsumoRequest;
 import com.allstore.api.insumo.dto.MovimientoInsumoResponse;
@@ -74,7 +75,7 @@ class UnaVezIntegrationTest extends TiendaDePrueba {
     void unaCompraReintentadaDevuelveLaMismaCompra() {
         Long proveedor = proveedorService.crear(new ProveedorRequest(TipoDocumentoIdentidad.RUC, "20100047218", "TEXTIL SAC",
                 null, null, null, null)).id();
-        CompraRequest compra = new CompraRequest(proveedor, tienda, TipoDocumentoCompra.FACTURA, "F001", "55", LocalDate.now(),
+        CompraRequest compra = new CompraRequest(proveedor, tienda, TipoDocumentoCompra.FACTURA, "F001", "55", LocalDate.now(JpaAuditingConfig.ZONA_LIMA),
                 null, null, false, List.of(new CompraRequest.Item(jeanA, null, null, new BigDecimal("4"), new BigDecimal("40"), null)));
         CompraResponse primera = unaVez.ejecutar("clave-compra-0001", "registrar-compra", CompraResponse.class,
                 () -> compraService.registrar(compra), compra);

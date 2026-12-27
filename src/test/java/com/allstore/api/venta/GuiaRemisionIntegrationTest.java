@@ -2,6 +2,7 @@ package com.allstore.api.venta;
 
 import com.allstore.api.cliente.entity.TipoDocumentoIdentidad;
 import com.allstore.api.common.exception.BusinessException;
+import com.allstore.api.config.JpaAuditingConfig;
 import com.allstore.api.empresa.dto.EmpresaRequest;
 import com.allstore.api.empresa.entity.TipoComprobante;
 import com.allstore.api.empresa.service.EmpresaService;
@@ -147,7 +148,7 @@ class GuiaRemisionIntegrationTest extends TiendaDePrueba {
     @Test
     void elTrasladoNoPuedeEmpezarAyer() {
         GuiaRemisionRequest r = traslado(List.of(new ItemCantidadRequest(jeanA, 1)));
-        GuiaRemisionRequest ayer = new GuiaRemisionRequest(r.serieId(), r.motivo(), LocalDate.now().minusDays(1), null, null,
+        GuiaRemisionRequest ayer = new GuiaRemisionRequest(r.serieId(), r.motivo(), LocalDate.now(JpaAuditingConfig.ZONA_LIMA).minusDays(1), null, null,
                 r.establecimientoDestinoId(), r.pesoBrutoKg(), null, r.modalidad(), null, true, null, null, null, r.items());
         assertThatThrownBy(() -> guiaService.emitir(ayer))
                 .isInstanceOf(BusinessException.class)

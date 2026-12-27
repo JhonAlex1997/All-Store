@@ -1,5 +1,7 @@
 package com.allstore.api.reporte.exportacion;
 
+import com.allstore.api.config.JpaAuditingConfig;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -17,6 +19,6 @@ public record Reporte<T>(String nombre, String titulo, LocalDate desde, LocalDat
                          List<Columna<T>> columnas) {
 
     public String archivo(String extension) {
-        return nombre + (desde != null ? "_" + desde + "_" + hasta : "_" + LocalDate.now()) + "." + extension;
+        return nombre + (desde != null ? "_" + desde + "_" + hasta : "_" + LocalDate.now(JpaAuditingConfig.ZONA_LIMA)) + "." + extension;
     }
 }
