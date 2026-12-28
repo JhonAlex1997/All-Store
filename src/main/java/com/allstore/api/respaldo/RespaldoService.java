@@ -227,7 +227,7 @@ public class RespaldoService {
     private void limpiar(Path donde, LocalDateTime ahora) {
         List<String> nombres = copias(donde);
         List<LocalDateTime> sobrantes = PoliticaRetencion.porBorrar(nombres.stream().map(n -> fecha(n).orElseThrow()).toList(),
-                ahora, propiedades.conservarDias(), propiedades.conservarMeses());
+                ahora, propiedades.conservarTodasDias(), propiedades.conservarDias(), propiedades.conservarMeses());
         nombres.stream().filter(n -> sobrantes.contains(fecha(n).orElseThrow())).forEach(n -> borrar(donde.resolve(n)));
     }
 

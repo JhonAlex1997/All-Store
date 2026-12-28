@@ -48,7 +48,7 @@ Si se corta (por ejemplo, porque el dominio aún no apunta al servidor), corrige
 
 ## 4. Copias de seguridad fuera del servidor
 
-El sistema copia la base cada 12 horas. Para que además salgan del servidor, entra con este túnel, que lleva el permiso al
+El sistema copia la base cada 2 horas y borra solo las copias viejas. Para que además salgan del servidor, entra con este túnel, que lleva el permiso al
 navegador de tu PC:
 
 ```powershell

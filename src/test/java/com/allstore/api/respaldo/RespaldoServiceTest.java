@@ -131,7 +131,7 @@ class RespaldoServiceTest {
     @Test
     void avisaSiLasCopiasDejanDeSalirDelServidor() throws Exception {
         Path marca = carpeta.resolve("subida-ok");
-        RespaldoProperties propiedades = new RespaldoProperties(true, carpeta.toString(), null, 12, 30, 12, marca.toString(), herramientas);
+        RespaldoProperties propiedades = new RespaldoProperties(true, carpeta.toString(), null, 12, 3, 30, 12, marca.toString(), herramientas);
         RespaldoService servicio = new RespaldoService(propiedades, new HerramientasPostgres(url, usuario, password, propiedades), bitacora, transacciones);
         LocalDateTime copia = LocalDateTime.of(2026, 12, 1, 8, 0);
         assertThat(servicio.errorSubida(copia)).as("sin copias no hay nada que subir").isEmpty();
@@ -167,7 +167,7 @@ class RespaldoServiceTest {
     }
 
     private RespaldoProperties propiedades(Path segunda) {
-        return new RespaldoProperties(true, carpeta.toString(), segunda == null ? null : segunda.toString(), 12, 30, 12, null, herramientas);
+        return new RespaldoProperties(true, carpeta.toString(), segunda == null ? null : segunda.toString(), 12, 3, 30, 12, null, herramientas);
     }
 
     /** Como lo indica el README: pg_restore sobre una base nueva. */

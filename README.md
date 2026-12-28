@@ -628,15 +628,16 @@ El CI instala el paquete en un Ubuntu limpio y prueba todo el recorrido en cada 
 
 ## Copias de seguridad
 
-La base se copia sola cada 12 horas con `pg_dump` (la herramienta oficial de PostgreSQL). Si el equipo estuvo apagado,
+La base se copia sola cada 2 horas con `pg_dump` (la herramienta oficial de PostgreSQL). Si el equipo estuvo apagado,
 la copia se hace al encenderlo. Cada una se lee completa antes de darla por buena; las que fallan salen como alerta
-**crítica**. Se guardan todas las de los últimos 30 días y la última de cada mes durante un año.
+**crítica**. Se guardan todas las de los últimos 3 días, la última de cada día hasta 30 y la última de cada mes
+durante un año (unas 75).
 
 | Variable del `.env` | Para qué |
 | --- | --- |
 | `RESPALDO_CARPETA` | Dónde se guardan (`respaldos`, dentro del proyecto) |
 | `RESPALDO_SEGUNDA_CARPETA` | **Recomendada**: USB, disco de red o carpeta de Drive u OneDrive. Sin ella, si falla el disco se pierden la base y sus copias |
-| `RESPALDO_CADA_HORAS`, `RESPALDO_CONSERVAR_DIAS`, `RESPALDO_CONSERVAR_MESES` | Frecuencia y retención |
+| `RESPALDO_CADA_HORAS`, `RESPALDO_CONSERVAR_TODAS_DIAS`, `RESPALDO_CONSERVAR_DIAS`, `RESPALDO_CONSERVAR_MESES` | Frecuencia y retención |
 | `RESPALDO_MARCA_SUBIDA` | En un servidor, archivo que actualiza `despliegue/subir-copias.sh` al subirlas a la nube; si deja de hacerlo, sale una alerta crítica |
 | `RESPALDO_HERRAMIENTAS` | Carpeta de `pg_dump`, si no se encuentra sola |
 
